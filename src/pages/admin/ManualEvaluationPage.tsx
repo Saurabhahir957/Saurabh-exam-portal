@@ -149,9 +149,8 @@ export const ManualEvaluationPage: React.FC = () => {
                 </div>
 
                 {construction?.preview_svg && (
-                  <div
-                    style={{ marginTop: '0.5rem', background: '#fff', border: '1px solid var(--border-color)', borderRadius: 4, padding: '0.35rem' }}
-                    dangerouslySetInnerHTML={{ __html: construction.preview_svg }}
+                  <img alt="Student construction preview" style={{ maxWidth: '100%', marginTop: '0.5rem' }}
+                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(construction.preview_svg)}`}
                   />
                 )}
                 {construction?.uploaded_image_path && (

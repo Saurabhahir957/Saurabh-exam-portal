@@ -25,9 +25,8 @@ export const StudentGeometryPage: React.FC = () => {
       {savedSvg && (
         <div className="card" style={{ marginTop: '1rem' }}>
           <h3>Saved Construction Snapshot</h3>
-          <div
-            style={{ border: '1px solid var(--border-color)', borderRadius: 6, padding: '0.5rem', maxWidth: 480 }}
-            dangerouslySetInnerHTML={{ __html: savedSvg }}
+          <img alt="Saved construction" style={{ border: '1px solid var(--border-color)', borderRadius: 6, padding: '0.5rem', maxWidth: '100%' }}
+            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(savedSvg)}`}
           />
         </div>
       )}

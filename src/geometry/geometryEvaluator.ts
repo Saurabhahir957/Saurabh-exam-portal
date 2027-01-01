@@ -35,7 +35,7 @@ export function evaluateGeometryScene(
       awardedMarks: 0,
       maxMarks,
       confidence: 1,
-      requiresManualReview: false,
+      requiresManualReview: true,
       feedback: 'No geometric construction elements were drawn.',
     };
   }
@@ -52,6 +52,8 @@ export function evaluateGeometryScene(
     });
   }
 
+  if (req.minSegments) checks.push({ passed: scene.elements.filter(el => el.type === 'segment').length >= req.minSegments, weight: 0.2, label: 'Minimum segments' });
+  if (req.minCircles) checks.push({ passed: scene.elements.filter(el => el.type === 'circle').length >= req.minCircles, weight: 0.2, label: 'Minimum circles' });
   if (req.targetSegmentCm !== undefined) {
     const segments = scene.elements.filter((el) => el.type === 'segment' && el.points.length >= 2);
     const hasMatch = segments.some((seg) => {
@@ -136,8 +138,8 @@ export function evaluateGeometryScene(
   return {
     awardedMarks,
     maxMarks,
-    confidence: ratio === 1 ? 0.92 : 0.65,
-    requiresManualReview: ratio < 1,
+    confidence: Math.min(0.65, ratio),
+    requiresManualReview: true,
     feedback: summary,
   };
 }

@@ -23,7 +23,7 @@ export const ExamEditorPage: React.FC = () => {
   const [randomizeOptions, setRandomizeOptions] = useState(true);
   const [autoSubmit, setAutoSubmit] = useState(true);
   const [warningLimit, setWarningLimit] = useState(3);
-  const [autoSubmitOnViolation, setAutoSubmitOnViolation] = useState(false);
+  const [autoSubmitOnViolation, setAutoSubmitOnViolation] = useState(true);
   const [releaseMode, setReleaseMode] = useState<ResultReleaseMode>('after_manual_evaluation');
   const [instructions, setInstructions] = useState('');
   const [status, setStatus] = useState<ExamStatus>('draft');
@@ -105,7 +105,7 @@ export const ExamEditorPage: React.FC = () => {
       } else {
         const created = await svc.createExam({
           ...parsed.data,
-          status: targetStatus ?? 'draft',
+          status: 'draft',
         });
         navigate(`/admin/questions?exam=${created.id}`);
       }
@@ -184,7 +184,7 @@ export const ExamEditorPage: React.FC = () => {
           </div>
           <div className="form-group">
             <label htmlFor="ex-warn" className="form-label">Integrity Warning Limit</label>
-            <input id="ex-warn" type="number" className="form-control" value={warningLimit} onChange={(e) => setWarningLimit(Number(e.target.value))} min={1} />
+            <input id="ex-warn" type="number" className="form-control" value={warningLimit} readOnly min={3} max={3} />
           </div>
         </div>
 
@@ -211,8 +211,8 @@ export const ExamEditorPage: React.FC = () => {
         <div style={{ display: 'grid', gap: '0.45rem', marginBottom: '1rem' }}>
           <label><input type="checkbox" checked={randomizeQuestions} onChange={(e) => setRandomizeQuestions(e.target.checked)} /> Randomize Question Order per Attempt</label>
           <label><input type="checkbox" checked={randomizeOptions} onChange={(e) => setRandomizeOptions(e.target.checked)} /> Randomize MCQ Option Order per Attempt</label>
-          <label><input type="checkbox" checked={autoSubmit} onChange={(e) => setAutoSubmit(e.target.checked)} /> Automatically Submit When Timer Expires</label>
-          <label><input type="checkbox" checked={autoSubmitOnViolation} onChange={(e) => setAutoSubmitOnViolation(e.target.checked)} /> Auto-submit if Integrity Warning Limit Exceeded</label>
+          <label><input type="checkbox" checked={autoSubmit} disabled /> Automatically Submit When Timer Expires</label>
+          <label><input type="checkbox" checked={autoSubmitOnViolation} onChange={(e) => setAutoSubmitOnViolation(e.target.checked)} /> Auto-submit after three sustained page departures (not proof of cheating)</label>
         </div>
 
         <div className="form-group">

@@ -107,6 +107,7 @@ export const ActiveExamPage: React.FC = () => {
         navigate(`/student/submitted/${attemptId}`, { replace: true });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Submission failed. Please retry.');
+        autoSubmittedRef.current = false;
         setSubmitting(false);
       }
     },
@@ -122,7 +123,7 @@ export const ActiveExamPage: React.FC = () => {
         Math.floor((new Date(attempt.server_deadline_at).getTime() - Date.now()) / 1000)
       );
       setRemainingSec(secs);
-      if (secs <= 0 && !autoSubmittedRef.current && exam?.auto_submit) {
+      if (secs <= 0 && !autoSubmittedRef.current) {
         autoSubmittedRef.current = true;
         void handleFinalizeSubmission(true);
       }
@@ -162,87 +163,45 @@ export const ActiveExamPage: React.FC = () => {
     };
   }, [attemptId, exam]);
 
-  // Deduplicated privacy-respecting integrity monitoring + split-screen protection
-  const lastViolationAtRef = useRef<number>(0);
-  const initialWidthRef = useRef<number>(typeof window !== 'undefined' ? window.innerWidth : 1280);
-
+  // Only prolonged page departures count. Resize, focus and connectivity are not proof of cheating.
   useEffect(() => {
     if (!attemptId || !exam || attempt?.status !== 'in_progress') return;
-
-    const maxWarnings = exam.integrity_warning_limit || 3;
-
-    const recordVerifiedViolation = async (
-      type: 'visibility_hidden' | 'fullscreen_exit' | 'window_blur' | 'split_screen_resize',
-      msg: string,
-      confidence: 'low' | 'medium' | 'high' = 'medium'
-    ) => {
-      const now = Date.now();
-      // Deduplicate related signals within 1.5s (e.g. blur + visibilitychange)
-      if (now - lastViolationAtRef.current < 1500) return;
-      lastViolationAtRef.current = now;
-
-      const count = await getDataService().logIntegrityEvent(attemptId, exam.id, type, {
-        confidence,
-        viewport: `${window.innerWidth}x${window.innerHeight}`,
-      });
-      setWarningCount(count);
-      const remaining = Math.max(0, maxWarnings - count);
-
-      if (count === 1) {
-        setIntegrityNotice(`Warning (1/${maxWarnings}): ${msg}. ${remaining} warnings remaining before mandatory auto-submission.`);
-      } else if (count === 2) {
-        setIntegrityNotice(`Final Warning (2/${maxWarnings}): ${msg}. Next violation triggers mandatory automatic submission.`);
-      } else {
-        setIntegrityNotice(`Violation limit (${maxWarnings}) reached: ${msg}. Finalizing submission...`);
-      }
-
-      if (count >= maxWarnings && !autoSubmittedRef.current) {
-        autoSubmittedRef.current = true;
-        await getDataService().logIntegrityEvent(attemptId, exam.id, 'mandatory_auto_submit', {
-          reason: msg,
-          warnings: count,
-        });
-        void handleFinalizeSubmission(true);
+    let hiddenAt: number | null = null;
+    let active = true;
+    const reportDeparture = async (duration: number) => {
+      try {
+        const count = await getDataService().logIntegrityEvent(attemptId, exam.id, 'visibility_hidden', { duration_ms: duration });
+        if (!active) return;
+        setWarningCount(count);
+        if (duration < 5000) return;
+        setIntegrityNotice(exam.auto_submit_on_violation
+          ? `Page departure recorded (${count}/3). Three prolonged departures trigger automatic submission under the exam rules.`
+          : 'Page departure recorded for faculty review.');
+        if (count >= 3 && exam.auto_submit_on_violation && !autoSubmittedRef.current) {
+          autoSubmittedRef.current = true;
+          await handleFinalizeSubmission(true);
+        }
+      } catch {
+        if (active) setIntegrityNotice('Integrity event could not sync. Your answers remain subject to the server deadline.');
       }
     };
-
     const onVisibilityChange = () => {
-      if (document.hidden) {
-        void recordVerifiedViolation('visibility_hidden', 'Tab switch or page hidden detected', 'high');
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt !== null) {
+        const duration = Date.now() - hiddenAt;
+        hiddenAt = null;
+        void reportDeparture(duration);
       }
     };
-    const onWindowBlur = () => {
-      void recordVerifiedViolation('window_blur', 'Browser window lost focus', 'medium');
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
     };
-    const onFullscreenChange = () => {
-      if (!document.fullscreenElement) {
-        void recordVerifiedViolation('fullscreen_exit', 'Exited fullscreen mode', 'high');
-      }
-    };
-    const onResize = () => {
-      // Differentiate virtual keyboard / orientation from suspicious split-screen width drop (>28%)
-      const baseW = initialWidthRef.current;
-      const curW = window.innerWidth;
-      if (baseW >= 768 && curW < baseW * 0.72) {
-        void recordVerifiedViolation('split_screen_resize', 'Suspicious split-screen or floating-window resize detected', 'medium');
-      }
-    };
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-
     document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('blur', onWindowBlur);
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    window.addEventListener('resize', onResize);
     window.addEventListener('beforeunload', onBeforeUnload);
-
     return () => {
+      active = false;
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('blur', onWindowBlur);
-      document.removeEventListener('fullscreenchange', onFullscreenChange);
-      window.removeEventListener('resize', onResize);
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
   }, [attemptId, exam, attempt?.status, handleFinalizeSubmission]);
@@ -391,7 +350,7 @@ export const ActiveExamPage: React.FC = () => {
           )}
 
           {currentQuestion.diagram_svg && (
-            <div
+            <img alt="Question diagram"
               style={{
                 margin: '0.75rem 0',
                 padding: '0.75rem',
@@ -400,7 +359,7 @@ export const ActiveExamPage: React.FC = () => {
                 background: '#ffffff',
                 maxWidth: 320,
               }}
-              dangerouslySetInnerHTML={{ __html: currentQuestion.diagram_svg }}
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(currentQuestion.diagram_svg)}`}
             />
           )}
 

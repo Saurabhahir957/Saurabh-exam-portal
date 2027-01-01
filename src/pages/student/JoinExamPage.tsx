@@ -127,7 +127,7 @@ export const JoinExamPage: React.FC = () => {
             placeholder="e.g., SSC-GEOM-40"
             required
           />
-          <span className="form-hint">Default SSC Geometry assessment code: <code>SSC-GEOM-40</code></span>
+          <span className="form-hint">Enter the code provided by your examiner.</span>
         </div>
 
         {matchedExam && (
@@ -170,9 +170,9 @@ export const JoinExamPage: React.FC = () => {
           <div style={{ fontSize: '0.86rem' }}>
             <strong>Integrity Monitoring &amp; Mandatory Auto-Submission Policy:</strong>
             <ul style={{ margin: '0.35rem 0 0 1.1rem', padding: 0 }}>
-              <li>Tab switches, window focus loss, fullscreen exits, and suspicious split-screen resizing are logged.</li>
-              <li>1st verified violation: Warning • 2nd verified violation: Final Warning • 3rd verified violation: Mandatory automatic submission.</li>
-              <li>No hidden camera, microphone, or personal file access is used. All events are reviewed fairly by faculty.</li>
+              <li>The portal records prolonged page departures. Resize, rotation, fullscreen exit and network interruptions are not counted as cheating.</li>
+              <li>If enabled for this exam, three reported page departures of at least five seconds cause server-side automatic submission. These reports are not proof of cheating.</li>
+              <li>No hidden camera, microphone, or personal file access is used. Faculty can review reported events. The server deadline is enforced even if you close the page.</li>
             </ul>
           </div>
         </div>

@@ -49,21 +49,17 @@ export const VerifyCertificatePage: React.FC = () => {
               {cert.status === 'active' ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
               <span>
                 <strong>Status:</strong> {cert.status === 'active' ? 'VALID & ACTIVE' : 'REVOKED'}
-                {cert.revocation_reason ? ` — ${cert.revocation_reason}` : ''}
               </span>
             </div>
 
             <div style={{ display: 'grid', gap: '0.5rem', fontSize: '0.95rem' }}>
               <div><strong>Verification ID:</strong> <code>{cert.verification_code}</code></div>
-              <div><strong>Recipient:</strong> {cert.student_name}</div>
-              <div><strong>Assessment:</strong> {cert.exam_title}</div>
               <div><strong>Certificate Type:</strong> {cert.certificate_type === 'achievement' ? 'Certificate of Achievement' : 'Certificate of Participation'}</div>
-              <div><strong>Grade:</strong> {cert.grade}</div>
               <div><strong>Issued On:</strong> {new Date(cert.issued_at).toLocaleDateString()}</div>
             </div>
 
             <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '1rem', marginBottom: 0 }}>
-              For candidate privacy, detailed marksheets and personal contact records are never exposed on public verification pages.
+              For candidate privacy, names, grades, marksheets and personal contact records are never exposed on public verification pages.
               This certificate is issued by SAURABH EXAM PORTAL and is not an official Maharashtra State Board qualification.
             </p>
           </div>

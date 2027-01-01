@@ -112,7 +112,8 @@ describe('Enterprise Security, Cross-Account Privacy, Certificates & Geometry Ev
       requirePerpendicular: true,
     });
     expect(res.awardedMarks).toBe(4);
-    expect(res.requiresManualReview).toBe(false);
+    expect(res.requiresManualReview).toBe(true);
+    expect(res.confidence).toBeLessThanOrEqual(0.65);
   });
 
   it('handles rechecking requests and notifications workflow', async () => {

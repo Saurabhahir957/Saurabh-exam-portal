@@ -778,7 +778,7 @@ class LocalDevDataService implements IDataService {
       details,
       created_at: new Date().toISOString(),
     });
-    if (eventType !== 'network_disconnect' && eventType !== 'network_reconnect') {
+    if (eventType === 'visibility_hidden' && Number(details.duration_ms ?? 0) >= 5000) {
       attempt.integrity_warnings_count += 1;
     }
     this.writeDb(db);
@@ -1393,6 +1393,16 @@ class LocalDevDataService implements IDataService {
 // ==============================================================================
 // SUPABASE PRODUCTION DATA ADAPTER
 // ==============================================================================
+function orderQuestions(questions: Question[], attempt: Attempt): Question[] {
+  const order = attempt.question_order ?? [];
+  const ordered = order.length ? order.map(id => questions.find(q => q.id === id)).filter((q): q is Question => !!q) : questions;
+  return ordered.map(q => {
+    const ids = attempt.option_orders?.[q.id];
+    const options = ids?.map(id => q.options?.find(o => o.id === id)).filter((o): o is Question['options'][number] => !!o);
+    return options?.length === q.options?.length ? { ...q, options: options ?? q.options } : q;
+  });
+}
+
 class SupabaseDataService implements IDataService {
   getMode(): 'local' | 'supabase' {
     return 'supabase';
@@ -1418,7 +1428,7 @@ class SupabaseDataService implements IDataService {
       .select('*')
       .eq('id', authData.user.id)
       .single();
-    if (error || !profile) return null;
+    if (error || !profile || profile.status !== 'active') return null;
     return { user: profile as Profile };
   }
 
@@ -1432,7 +1442,7 @@ class SupabaseDataService implements IDataService {
       .eq('id', data.user.id)
       .single();
     if (pErr || !profile) throw new Error('User profile not found');
-    if (profile.status === 'suspended') {
+    if (profile.status !== 'active') {
       await sb.auth.signOut();
       throw new Error('This account is suspended. Please contact administration.');
     }
@@ -1459,6 +1469,7 @@ class SupabaseDataService implements IDataService {
       },
     });
     if (error || !data.user) throw new Error(error?.message || 'Registration failed');
+    if (!data.session) throw new Error('Registration received. Check your email to confirm your account, then sign in.');
     const { data: profile } = await sb
       .from('profiles')
       .select('*')
@@ -1548,7 +1559,11 @@ class SupabaseDataService implements IDataService {
     });
     const qs = await this.listQuestions(examId);
     if (qs.length > 0) {
-      await this.bulkImportQuestions(copy.id, qs.map(({ id: _qId, exam_id: _eId, ...q }) => q));
+      const keys = await this.getAnswerKeys(examId);
+      await this.bulkImportQuestions(copy.id, qs.map(({ id, exam_id: _eId, ...q }) => {
+        const key = keys.find(k => k.question_id === id);
+        return { ...q, answer: key?.answer.value, reference_solution: key?.reference_solution };
+      }));
     }
     return copy;
   }
@@ -1565,7 +1580,7 @@ class SupabaseDataService implements IDataService {
 
   async listQuestions(examId: string): Promise<Question[]> {
     const sb = this.client();
-    const { data, error } = await sb.from('questions').select('*').eq('exam_id', examId).order('position');
+    const { data, error } = await sb.rpc('get_exam_questions', { p_exam_id: examId });
     if (error) throw new Error(error.message);
     return (data ?? []) as Question[];
   }
@@ -1591,7 +1606,8 @@ class SupabaseDataService implements IDataService {
     const { data, error } = await sb.from('questions').upsert(question).select().single();
     if (error) throw new Error(error.message);
     if (answerKey) {
-      await sb.from('answer_keys').upsert({ ...answerKey, question_id: data.id });
+      const { error: keyError } = await sb.from('answer_keys').upsert({ ...answerKey, question_id: data.id });
+      if (keyError) throw new Error(keyError.message);
     }
     return data as Question;
   }
@@ -1629,7 +1645,7 @@ class SupabaseDataService implements IDataService {
     const { data, error } = await sb.rpc('join_exam_by_code', { p_exam_code: examCode });
     if (error) throw new Error(error.message);
     const payload = data as { attempt: Attempt; exam: Exam; resumed: boolean };
-    const questions = await this.listQuestions(payload.exam.id);
+    const questions = orderQuestions(await this.listQuestions(payload.exam.id), payload.attempt);
     const { data: respData } = await sb.from('responses').select('*').eq('attempt_id', payload.attempt.id);
     return {
       exam: payload.exam,
@@ -1646,7 +1662,7 @@ class SupabaseDataService implements IDataService {
     if (error || !attempt) throw new Error('Attempt not found');
     const exam = await this.getExamById(attempt.exam_id);
     if (!exam) throw new Error('Exam not found');
-    const questions = await this.listQuestions(exam.id);
+    const questions = orderQuestions(await this.listQuestions(exam.id), attempt as Attempt);
     const { data: respData } = await sb.from('responses').select('*').eq('attempt_id', attemptId);
     return {
       exam,
@@ -1659,14 +1675,11 @@ class SupabaseDataService implements IDataService {
 
   async saveResponse(attemptId: string, questionId: string, patch: Partial<StudentResponse>): Promise<StudentResponse> {
     const sb = this.client();
-    const { data, error } = await sb
-      .from('responses')
-      .upsert(
-        { attempt_id: attemptId, question_id: questionId, ...patch, saved_at: new Date().toISOString() },
-        { onConflict: 'attempt_id,question_id' }
-      )
-      .select()
-      .single();
+    const { response, is_answered, is_marked_for_review } = patch;
+    const { data, error } = await sb.rpc('save_exam_response', {
+      p_attempt_id: attemptId, p_question_id: questionId,
+      p_patch: { response, is_answered, is_marked_for_review },
+    });
     if (error) throw new Error(error.message);
     return data as StudentResponse;
   }
@@ -1679,29 +1692,11 @@ class SupabaseDataService implements IDataService {
     uploadedImageData?: string
   ): Promise<ConstructionSubmission> {
     const sb = this.client();
-    const { data: authData } = await sb.auth.getUser();
-    if (!authData.user) throw new Error('Authentication required');
-    const { data, error } = await sb
-      .from('construction_submissions')
-      .upsert(
-        {
-          attempt_id: attemptId,
-          question_id: questionId,
-          student_id: authData.user.id,
-          construction_json: scene,
-          preview_svg: previewSvg,
-          uploaded_image_path: uploadedImageData ?? null,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'attempt_id,question_id' }
-      )
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    await this.saveResponse(attemptId, questionId, {
-      is_answered: true,
-      response: { construction_id: data.id },
+    const { data, error } = await sb.rpc('save_exam_construction', {
+      p_attempt_id: attemptId, p_question_id: questionId, p_scene: scene,
+      p_preview: previewSvg, p_image: uploadedImageData ?? null,
     });
+    if (error) throw new Error(error.message);
     return data as ConstructionSubmission;
   }
 
@@ -1717,17 +1712,13 @@ class SupabaseDataService implements IDataService {
   }
 
   async logIntegrityEvent(attemptId: string, examId: string, eventType: IntegrityEventType, details: Record<string, unknown> = {}): Promise<number> {
-    const sb = this.client();
-    const { data: authData } = await sb.auth.getUser();
-    if (!authData.user) return 0;
-    await sb.from('integrity_events').insert({
-      attempt_id: attemptId,
-      exam_id: examId,
-      student_id: authData.user.id,
-      event_type: eventType,
-      details,
+    void examId;
+    const { data, error } = await this.client().rpc('record_exam_integrity', {
+      p_attempt_id: attemptId, p_event: eventType,
+      p_duration_ms: Math.max(0, Math.round(Number(details.duration_ms ?? 0))),
     });
-    return 1;
+    if (error) throw new Error(error.message);
+    return Number(data ?? 0);
   }
 
   async submitAttempt(attemptId: string, autoSubmitted = false): Promise<ExamResult> {
@@ -1790,8 +1781,9 @@ class SupabaseDataService implements IDataService {
     const { data: responses } = await sb.from('responses').select('*').eq('attempt_id', attemptId);
     const { data: constructions } = await sb.from('construction_submissions').select('*').eq('attempt_id', attemptId);
     const { data: integrityEvents } = await sb.from('integrity_events').select('*').eq('attempt_id', attemptId);
+    const { data: profile } = await sb.from('profiles').select('full_name,email,roll_number').eq('id', attempt.student_id).maybeSingle();
     return {
-      result: result as ExamResult,
+      result: { ...result, student_name: profile?.full_name, student_email: profile?.email, roll_number: profile?.roll_number, exam_title: exam.title, exam_id: exam.id } as ExamResult,
       exam,
       questions,
       responses: (responses ?? []) as StudentResponse[],
@@ -1869,18 +1861,10 @@ class SupabaseDataService implements IDataService {
     publish: boolean;
   }): Promise<ExamResult> {
     const sb = this.client();
-    const { data, error } = await sb.functions.invoke('evaluate-attempt', {
-      body: {
-        attempt_id: input.attemptId,
-        mode: 'manual_finalize',
-        question_marks: input.questionMarks.map((q) => ({
-          question_id: q.questionId,
-          awarded_marks: q.manualMarks,
-          comment: q.comment,
-        })),
-        overall_feedback: input.overallFeedback,
-        publish: input.publish,
-      },
+    const { data, error } = await sb.rpc('finalize_manual_evaluation', {
+      p_attempt_id: input.attemptId,
+      p_marks: input.questionMarks.map((q) => ({ question_id: q.questionId, awarded_marks: q.manualMarks, comment: q.comment })),
+      p_feedback: input.overallFeedback, p_publish: input.publish,
     });
     if (error) throw new Error(error.message);
     return data as ExamResult;
@@ -1888,12 +1872,7 @@ class SupabaseDataService implements IDataService {
 
   async publishResult(attemptId: string): Promise<ExamResult> {
     const sb = this.client();
-    const { data, error } = await sb
-      .from('results')
-      .update({ evaluation_status: 'published', published_at: new Date().toISOString() })
-      .eq('attempt_id', attemptId)
-      .select()
-      .single();
+    const { data, error } = await sb.rpc('publish_exam_result', { p_attempt_id: attemptId });
     if (error) throw new Error(error.message);
     return data as ExamResult;
   }
@@ -1926,29 +1905,7 @@ class SupabaseDataService implements IDataService {
 
   async issueCertificate(attemptId: string, type: 'achievement' | 'participation' = 'achievement'): Promise<CertificateRecord> {
     const sb = this.client();
-    const detail = await this.getResultDetail(attemptId);
-    if (!detail) throw new Error('Result not found');
-    const code = `SEP-${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
-    const { data, error } = await sb
-      .from('certificates')
-      .insert({
-        verification_code: code,
-        attempt_id: attemptId,
-        student_id: detail.result.student_email ? detail.result.attempt_id : '',
-        exam_id: detail.exam.id,
-        certificate_type: type,
-        status: 'active',
-        student_name: detail.result.student_name ?? 'Candidate',
-        exam_title: detail.exam.title,
-        subject: detail.exam.subject,
-        class_level: detail.exam.class_level,
-        marks: detail.result.marks,
-        total_marks: detail.result.total_marks,
-        percentage: detail.result.percentage,
-        grade: computeLetterGrade(detail.result.percentage),
-      })
-      .select()
-      .single();
+    const { data, error } = await sb.rpc('issue_exam_certificate', { p_attempt_id: attemptId, p_type: type });
     if (error) throw new Error(error.message);
     return data as CertificateRecord;
   }
@@ -2078,7 +2035,7 @@ let serviceInstance: IDataService | null = null;
 export function getDataService(): IDataService {
   if (!serviceInstance) {
     const env = getEnvConfig();
-    serviceInstance = env.mode === 'local' ? new LocalDevDataService() : new SupabaseDataService();
+    serviceInstance = (import.meta.env.DEV || import.meta.env.MODE === 'test') && env.mode === 'local' ? new LocalDevDataService() : new SupabaseDataService();
   }
   return serviceInstance;
 }
