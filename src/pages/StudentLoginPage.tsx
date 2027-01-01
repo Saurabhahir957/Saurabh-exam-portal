@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
+import { isAdminRole } from '@/types/domain';
 import { loginSchema } from '@/validation/schemas';
 
 export const StudentLoginPage: React.FC = () => {
@@ -49,7 +50,7 @@ export const StudentLoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       const profile = await login(parsed.data.email, parsed.data.password);
-      if (profile.role === 'admin') {
+      if (isAdminRole(profile.role)) {
         navigate('/admin/dashboard', { replace: true });
       } else {
         navigate(from, { replace: true });

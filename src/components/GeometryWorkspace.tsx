@@ -43,8 +43,10 @@ export type GeometryTool =
   | 'triangle'
   | 'midpoint'
   | 'perpendicular'
+  | 'perp_bisector'
   | 'parallel'
   | 'bisector'
+  | 'tangent'
   | 'distance'
   | 'angle'
   | 'label'
@@ -68,8 +70,10 @@ const TOOL_HINTS: Record<GeometryTool, string> = {
   triangle: 'Click 3 vertices to construct a triangle.',
   midpoint: 'Click 2 points to construct their exact midpoint.',
   perpendicular: 'Click 2 points defining a line, then click a 3rd point for the perpendicular.',
+  perp_bisector: 'Click 2 points A and B to construct the perpendicular bisector with arcs.',
   parallel: 'Click 2 points defining a line, then click a 3rd point for the parallel line.',
   bisector: 'Click 3 points (A, vertex B, C) to construct the angle bisector of ∠ABC.',
+  tangent: 'Click circle centre O, then click point T on circle to draw the tangent at T.',
   distance: 'Digital Ruler: click 2 points to measure exact distance in cm.',
   angle: 'Protractor: click 3 points (A, vertex B, C) to measure ∠ABC in degrees.',
   label: 'Click an existing point to rename its label.',
@@ -244,11 +248,84 @@ export const GeometryWorkspace: React.FC<GeometryWorkspaceProps> = ({
 
     const resolvePt = (id: string) => updatedPoints.find((p) => p.id === id)!;
 
-    if ((tool === 'segment' || tool === 'line' || tool === 'circle' || tool === 'arc' || tool === 'midpoint' || tool === 'distance') && nextPending.length === 2) {
+    if ((tool === 'segment' || tool === 'line' || tool === 'circle' || tool === 'arc' || tool === 'midpoint' || tool === 'distance' || tool === 'perp_bisector' || tool === 'tangent') && nextPending.length === 2) {
       const a = resolvePt(nextPending[0]);
       const b = resolvePt(nextPending[1]);
       if (a.id === b.id) {
         setPendingPoints([point.id]);
+        return;
+      }
+
+      if (tool === 'perp_bisector') {
+        const mid = midpoint(a, b);
+        const midPt: ConstructionPoint = {
+          id: `pt-${crypto.randomUUID().slice(0, 6)}`,
+          x: mid.x,
+          y: mid.y,
+          label: nextPointLabel(updatedPoints),
+        };
+        const perpTarget = perpendicularDirectionPoint(a, b, mid, 160);
+        const auxPt: ConstructionPoint = {
+          id: `pt-${crypto.randomUUID().slice(0, 6)}`,
+          x: Math.round(perpTarget.x),
+          y: Math.round(perpTarget.y),
+          label: nextPointLabel([...updatedPoints, midPt]),
+        };
+        const r = Math.max(40, distancePx(a, b) * 0.65);
+        const arcA: ConstructionElement = {
+          id: `el-${crypto.randomUUID().slice(0, 6)}`,
+          type: 'arc',
+          points: [a.id],
+          radius: r,
+          color: '#2a66ad',
+          dashed: true,
+        };
+        const arcB: ConstructionElement = {
+          id: `el-${crypto.randomUUID().slice(0, 6)}`,
+          type: 'arc',
+          points: [b.id],
+          radius: r,
+          color: '#2a66ad',
+          dashed: true,
+        };
+        const bisectorLine: ConstructionElement = {
+          id: `el-${crypto.randomUUID().slice(0, 6)}`,
+          type: 'line',
+          points: [midPt.id, auxPt.id],
+          color: '#0f294a',
+          dashed: false,
+        };
+        commitScene({
+          ...scene,
+          points: [...updatedPoints, midPt, auxPt],
+          elements: [...scene.elements, arcA, arcB, bisectorLine],
+        });
+        setPendingPoints([]);
+        setStatusMessage(`Constructed perpendicular bisector of ${a.label}${b.label}.`);
+        return;
+      }
+
+      if (tool === 'tangent') {
+        const tanTarget = perpendicularDirectionPoint(a, b, b, 160);
+        const auxPt: ConstructionPoint = {
+          id: `pt-${crypto.randomUUID().slice(0, 6)}`,
+          x: Math.round(tanTarget.x),
+          y: Math.round(tanTarget.y),
+          label: nextPointLabel(updatedPoints),
+        };
+        const tanLine: ConstructionElement = {
+          id: `el-${crypto.randomUUID().slice(0, 6)}`,
+          type: 'line',
+          points: [b.id, auxPt.id],
+          color: '#065f46',
+        };
+        commitScene({
+          ...scene,
+          points: [...updatedPoints, auxPt],
+          elements: [...scene.elements, tanLine],
+        });
+        setPendingPoints([]);
+        setStatusMessage(`Constructed tangent at ${b.label} perpendicular to radius ${a.label}${b.label}.`);
         return;
       }
 
@@ -419,8 +496,10 @@ export const GeometryWorkspace: React.FC<GeometryWorkspaceProps> = ({
     { id: 'triangle', label: 'Triangle', icon: <Triangle size={14} /> },
     { id: 'midpoint', label: 'Midpoint', icon: <span>M</span> },
     { id: 'perpendicular', label: 'Perpendicular', icon: <span>⊥</span> },
+    { id: 'perp_bisector', label: 'Perp. Bisector', icon: <span>⊥/2</span> },
     { id: 'parallel', label: 'Parallel', icon: <span>∥</span> },
     { id: 'bisector', label: 'Angle Bisector', icon: <span>∠/2</span> },
+    { id: 'tangent', label: 'Tangent', icon: <span>⊤</span> },
     { id: 'distance', label: 'Ruler Dist.', icon: <Ruler size={14} /> },
     { id: 'angle', label: 'Angle Meas.', icon: <span>∠°</span> },
     { id: 'label', label: 'Label', icon: <span>A</span> },

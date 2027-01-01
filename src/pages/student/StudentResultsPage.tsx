@@ -151,6 +151,21 @@ export const StudentResultsPage: React.FC = () => {
             </div>
           )}
 
+          <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={async () => {
+                const reason = window.prompt('Enter reason for rechecking / re-evaluation:');
+                if (!reason || !reason.trim()) return;
+                await getDataService().submitRecheckingRequest(detail.result.attempt_id, reason.trim());
+                window.alert('Rechecking request submitted to faculty.');
+              }}
+            >
+              Request Rechecking
+            </button>
+          </div>
+
           <div className="table-wrap">
             <table className="data-table">
               <thead>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Shield } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { isAdminRole } from '@/types/domain';
 import { loginSchema } from '@/validation/schemas';
 
 export const AdminLoginPage: React.FC = () => {
@@ -26,7 +27,7 @@ export const AdminLoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       const profile = await login(parsed.data.email, parsed.data.password);
-      if (profile.role !== 'admin') {
+      if (!isAdminRole(profile.role)) {
         await logout();
         setError('Access denied: this account does not have administrator privileges.');
         return;

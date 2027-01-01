@@ -1,27 +1,35 @@
 import { getEnvConfig } from '@/config/env';
 import { getSupabaseClient } from '@/services/supabaseClient';
-import { clampMarks, evaluateObjectiveQuestion, isObjectiveQuestionKind } from '@/services/evaluationEngine';
+import { clampMarks, computeLetterGrade, evaluateObjectiveQuestion, isObjectiveQuestionKind } from '@/services/evaluationEngine';
 import {
   SSC_GEOMETRY_ANSWER_KEYS,
   SSC_GEOMETRY_EXAM,
   SSC_GEOMETRY_QUESTIONS,
 } from '@/seeds/ssc-geometry-40m';
-import type {
-  AccountStatus,
-  AnswerKey,
-  Attempt,
-  AuditLogEntry,
-  ConstructionScene,
-  ConstructionSubmission,
-  Exam,
-  ExamResult,
-  ExamStatus,
-  IntegrityEvent,
-  IntegrityEventType,
-  PortalStats,
-  Profile,
-  Question,
-  StudentResponse,
+import {
+  isAdminRole,
+  isOwnerRole,
+  type AccountStatus,
+  type AnswerKey,
+  type AppSettings,
+  type Attempt,
+  type AuditLogEntry,
+  type CertificateRecord,
+  type ConstructionScene,
+  type ConstructionSubmission,
+  type EvaluationJob,
+  type Exam,
+  type ExamResult,
+  type ExamStatus,
+  type IntegrityEvent,
+  type IntegrityEventType,
+  type PortalNotification,
+  type PortalStats,
+  type Profile,
+  type Question,
+  type RecheckingRequest,
+  type StudentResponse,
+  type UserRole,
 } from '@/types/domain';
 
 export interface AuthSession {
@@ -104,6 +112,29 @@ export interface IDataService {
   }): Promise<ExamResult>;
   publishResult(attemptId: string): Promise<ExamResult>;
   listAuditLogs(): Promise<AuditLogEntry[]>;
+
+  // Certificates & QR Verification
+  listCertificates(allForAdmin?: boolean): Promise<CertificateRecord[]>;
+  getCertificateByVerificationCode(code: string): Promise<CertificateRecord | null>;
+  issueCertificate(attemptId: string, type?: 'achievement' | 'participation'): Promise<CertificateRecord>;
+  revokeCertificate(certificateId: string, reason: string): Promise<CertificateRecord>;
+
+  // Notifications
+  listNotifications(): Promise<PortalNotification[]>;
+  markNotificationRead(notificationId: string): Promise<void>;
+  sendNotification(input: { userId?: string; title: string; message: string; category?: string; link?: string }): Promise<void>;
+
+  // Rechecking & Evaluation Queue
+  listRecheckingRequests(allForAdmin?: boolean): Promise<RecheckingRequest[]>;
+  submitRecheckingRequest(attemptId: string, reason: string, questionId?: string): Promise<RecheckingRequest>;
+  reviewRecheckingRequest(requestId: string, status: 'approved' | 'rejected', adminResponse: string): Promise<RecheckingRequest>;
+  listEvaluationJobs(): Promise<EvaluationJob[]>;
+
+  // Owner Role & App Settings
+  listAllUsers(): Promise<Profile[]>;
+  updateUserRoleAndStatus(userId: string, role: UserRole, status: AccountStatus): Promise<Profile>;
+  getAppSettings(): Promise<AppSettings>;
+  updateAppSettings(updates: Partial<AppSettings>): Promise<AppSettings>;
 }
 
 // ==============================================================================
@@ -124,6 +155,11 @@ interface LocalDbState {
   constructions: ConstructionSubmission[];
   integrityEvents: IntegrityEvent[];
   auditLogs: AuditLogEntry[];
+  certificates?: CertificateRecord[];
+  notifications?: PortalNotification[];
+  recheckingRequests?: RecheckingRequest[];
+  evaluationJobs?: EvaluationJob[];
+  appSettings?: AppSettings;
 }
 
 function createInitialLocalDb(): LocalDbState {
@@ -225,7 +261,13 @@ class LocalDevDataService implements IDataService {
 
   private requireAdmin(): Profile {
     const user = this.requireUser();
-    if (user.role !== 'admin') throw new Error('Forbidden: administrator privileges required.');
+    if (!isAdminRole(user.role)) throw new Error('Forbidden: administrator privileges required.');
+    return user;
+  }
+
+  private requireOwner(): Profile {
+    const user = this.requireUser();
+    if (!isOwnerRole(user.role)) throw new Error('Forbidden: Owner Admin privileges required.');
     return user;
   }
 
@@ -1066,6 +1108,286 @@ class LocalDevDataService implements IDataService {
     this.requireAdmin();
     return [...this.readDb().auditLogs];
   }
+
+  async listCertificates(allForAdmin = false): Promise<CertificateRecord[]> {
+    const user = this.requireUser();
+    const db = this.readDb();
+    const certs = db.certificates ?? [];
+    if (allForAdmin && isAdminRole(user.role)) return [...certs];
+    return certs.filter((c) => c.student_id === user.id);
+  }
+
+  async getCertificateByVerificationCode(code: string): Promise<CertificateRecord | null> {
+    const db = this.readDb();
+    return (db.certificates ?? []).find((c) => c.verification_code.toLowerCase() === code.trim().toLowerCase()) ?? null;
+  }
+
+  async issueCertificate(attemptId: string, type: 'achievement' | 'participation' = 'achievement'): Promise<CertificateRecord> {
+    const admin = this.requireAdmin();
+    const db = this.readDb();
+    db.certificates = db.certificates ?? [];
+    const existing = db.certificates.find((c) => c.attempt_id === attemptId && c.status === 'active');
+    if (existing) return existing;
+
+    const attempt = db.attempts.find((a) => a.id === attemptId);
+    const result = db.results.find((r) => r.attempt_id === attemptId);
+    if (!attempt || !result) throw new Error('Published result required before issuing certificate');
+    const exam = db.exams.find((e) => e.id === attempt.exam_id);
+    const student = db.profiles.find((p) => p.id === attempt.student_id);
+    if (!exam || !student) throw new Error('Exam or student record not found');
+
+    const code = `SEP-${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+    const cert: CertificateRecord = {
+      id: `cert-${crypto.randomUUID().slice(0, 8)}`,
+      verification_code: code,
+      attempt_id: attemptId,
+      student_id: student.id,
+      exam_id: exam.id,
+      certificate_type: type,
+      status: 'active',
+      student_name: student.full_name,
+      exam_title: exam.title,
+      subject: exam.subject,
+      class_level: exam.class_level,
+      marks: result.marks,
+      total_marks: result.total_marks,
+      percentage: result.percentage,
+      grade: computeLetterGrade(result.percentage),
+      issued_at: new Date().toISOString(),
+    };
+    db.certificates.unshift(cert);
+    db.notifications = db.notifications ?? [];
+    db.notifications.unshift({
+      id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+      user_id: student.id,
+      title: 'Certificate Issued',
+      message: `Your ${type} certificate for "${exam.title}" is now available.`,
+      category: 'certificate',
+      is_read: false,
+      link: '/student/certificates',
+      created_at: new Date().toISOString(),
+    });
+    db.auditLogs.unshift({
+      id: `audit-${crypto.randomUUID().slice(0, 8)}`,
+      actor_id: admin.id,
+      actor_role: admin.role,
+      action: 'issue_certificate',
+      resource_type: 'certificate',
+      resource_id: cert.id,
+      metadata: { verification_code: code },
+      created_at: new Date().toISOString(),
+    });
+    this.writeDb(db);
+    return cert;
+  }
+
+  async revokeCertificate(certificateId: string, reason: string): Promise<CertificateRecord> {
+    const admin = this.requireAdmin();
+    const db = this.readDb();
+    db.certificates = db.certificates ?? [];
+    const idx = db.certificates.findIndex((c) => c.id === certificateId);
+    if (idx === -1) throw new Error('Certificate not found');
+    db.certificates[idx] = {
+      ...db.certificates[idx],
+      status: 'revoked',
+      revoked_at: new Date().toISOString(),
+      revocation_reason: reason.trim() || 'Revoked by administrator',
+    };
+    db.auditLogs.unshift({
+      id: `audit-${crypto.randomUUID().slice(0, 8)}`,
+      actor_id: admin.id,
+      actor_role: admin.role,
+      action: 'revoke_certificate',
+      resource_type: 'certificate',
+      resource_id: certificateId,
+      metadata: { reason },
+      created_at: new Date().toISOString(),
+    });
+    this.writeDb(db);
+    return db.certificates[idx];
+  }
+
+  async listNotifications(): Promise<PortalNotification[]> {
+    const user = this.requireUser();
+    const db = this.readDb();
+    return (db.notifications ?? []).filter((n) => n.user_id === user.id || (isAdminRole(user.role) && n.user_id === 'all_admins'));
+  }
+
+  async markNotificationRead(notificationId: string): Promise<void> {
+    const user = this.requireUser();
+    const db = this.readDb();
+    db.notifications = (db.notifications ?? []).map((n) =>
+      n.id === notificationId && (n.user_id === user.id || isAdminRole(user.role)) ? { ...n, is_read: true } : n
+    );
+    this.writeDb(db);
+  }
+
+  async sendNotification(input: { userId?: string; title: string; message: string; category?: string; link?: string }): Promise<void> {
+    this.requireAdmin();
+    const db = this.readDb();
+    db.notifications = db.notifications ?? [];
+    const targets = input.userId
+      ? [input.userId]
+      : db.profiles.filter((p) => p.role === 'student').map((p) => p.id);
+
+    const now = new Date().toISOString();
+    for (const uid of targets) {
+      db.notifications.unshift({
+        id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+        user_id: uid,
+        title: input.title,
+        message: input.message,
+        category: input.category ?? 'announcement',
+        is_read: false,
+        link: input.link ?? null,
+        created_at: now,
+      });
+    }
+    this.writeDb(db);
+  }
+
+  async listRecheckingRequests(allForAdmin = false): Promise<RecheckingRequest[]> {
+    const user = this.requireUser();
+    const db = this.readDb();
+    const list = db.recheckingRequests ?? [];
+    if (allForAdmin && isAdminRole(user.role)) return [...list];
+    return list.filter((r) => r.student_id === user.id);
+  }
+
+  async submitRecheckingRequest(attemptId: string, reason: string, questionId?: string): Promise<RecheckingRequest> {
+    const user = this.requireUser();
+    const db = this.readDb();
+    const attempt = db.attempts.find((a) => a.id === attemptId);
+    if (!attempt || attempt.student_id !== user.id) throw new Error('Unauthorized attempt');
+    const exam = db.exams.find((e) => e.id === attempt.exam_id);
+    db.recheckingRequests = db.recheckingRequests ?? [];
+    const req: RecheckingRequest = {
+      id: `rec-${crypto.randomUUID().slice(0, 8)}`,
+      attempt_id: attemptId,
+      student_id: user.id,
+      student_name: user.full_name,
+      exam_title: exam?.title,
+      question_id: questionId ?? null,
+      reason: reason.trim(),
+      status: 'pending',
+      admin_response: '',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    db.recheckingRequests.unshift(req);
+    this.writeDb(db);
+    return req;
+  }
+
+  async reviewRecheckingRequest(requestId: string, status: 'approved' | 'rejected', adminResponse: string): Promise<RecheckingRequest> {
+    const admin = this.requireAdmin();
+    const db = this.readDb();
+    db.recheckingRequests = db.recheckingRequests ?? [];
+    const idx = db.recheckingRequests.findIndex((r) => r.id === requestId);
+    if (idx === -1) throw new Error('Rechecking request not found');
+    db.recheckingRequests[idx] = {
+      ...db.recheckingRequests[idx],
+      status,
+      admin_response: adminResponse.trim(),
+      reviewed_by: admin.id,
+      updated_at: new Date().toISOString(),
+    };
+    db.notifications = db.notifications ?? [];
+    db.notifications.unshift({
+      id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+      user_id: db.recheckingRequests[idx].student_id,
+      title: `Rechecking Request ${status === 'approved' ? 'Approved' : 'Reviewed'}`,
+      message: adminResponse.trim() || `Your rechecking request was marked ${status}.`,
+      category: 'rechecking',
+      is_read: false,
+      link: '/student/results',
+      created_at: new Date().toISOString(),
+    });
+    this.writeDb(db);
+    return db.recheckingRequests[idx];
+  }
+
+  async listEvaluationJobs(): Promise<EvaluationJob[]> {
+    this.requireAdmin();
+    const db = this.readDb();
+    return db.results.map((r) => ({
+      id: `job-${r.attempt_id}`,
+      attempt_id: r.attempt_id,
+      status:
+        r.evaluation_status === 'published'
+          ? 'result_published'
+          : r.evaluation_status === 'evaluated'
+            ? 'evaluation_completed'
+            : 'manual_review_required',
+      retry_count: 0,
+      confidence_score: r.evaluation_status === 'pending_evaluation' ? 0.6 : 1,
+      updated_at: r.evaluated_at ?? r.published_at ?? new Date().toISOString(),
+    }));
+  }
+
+  async listAllUsers(): Promise<Profile[]> {
+    this.requireOwner();
+    return [...this.readDb().profiles];
+  }
+
+  async updateUserRoleAndStatus(userId: string, role: UserRole, status: AccountStatus): Promise<Profile> {
+    const owner = this.requireOwner();
+    const db = this.readDb();
+    const idx = db.profiles.findIndex((p) => p.id === userId);
+    if (idx === -1) throw new Error('User not found');
+    if (db.profiles[idx].id === owner.id && !isOwnerRole(role)) {
+      throw new Error('Cannot demote your own Owner Admin account');
+    }
+    db.profiles[idx] = { ...db.profiles[idx], role, status, updated_at: new Date().toISOString() };
+    db.auditLogs.unshift({
+      id: `audit-${crypto.randomUUID().slice(0, 8)}`,
+      actor_id: owner.id,
+      actor_role: owner.role,
+      action: 'update_user_role_status',
+      resource_type: 'profile',
+      resource_id: userId,
+      metadata: { role, status },
+      created_at: new Date().toISOString(),
+    });
+    this.writeDb(db);
+    return db.profiles[idx];
+  }
+
+  async getAppSettings(): Promise<AppSettings> {
+    const db = this.readDb();
+    return (
+      db.appSettings ?? {
+        id: 'default',
+        portal_name: 'SAURABH EXAM PORTAL',
+        institution_subtitle: 'Institutional Academic Examination Platform',
+        maintenance_mode: false,
+        maintenance_message: 'The portal is undergoing scheduled maintenance.',
+        allow_student_registration: true,
+        default_warning_limit: 3,
+        certificate_min_percentage: 35,
+      }
+    );
+  }
+
+  async updateAppSettings(updates: Partial<AppSettings>): Promise<AppSettings> {
+    const owner = this.requireOwner();
+    const db = this.readDb();
+    const current = await this.getAppSettings();
+    const next: AppSettings = { ...current, ...updates };
+    db.appSettings = next;
+    db.auditLogs.unshift({
+      id: `audit-${crypto.randomUUID().slice(0, 8)}`,
+      actor_id: owner.id,
+      actor_role: owner.role,
+      action: 'update_app_settings',
+      resource_type: 'app_settings',
+      resource_id: 'default',
+      metadata: updates,
+      created_at: new Date().toISOString(),
+    });
+    this.writeDb(db);
+    return next;
+  }
 }
 
 // ==============================================================================
@@ -1581,6 +1903,173 @@ class SupabaseDataService implements IDataService {
     const { data, error } = await sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100);
     if (error) throw new Error(error.message);
     return (data ?? []) as AuditLogEntry[];
+  }
+
+  async listCertificates(allForAdmin = false): Promise<CertificateRecord[]> {
+    const sb = this.client();
+    let q = sb.from('certificates').select('*').order('issued_at', { ascending: false });
+    if (!allForAdmin) {
+      const { data: authData } = await sb.auth.getUser();
+      if (authData.user) q = q.eq('student_id', authData.user.id);
+    }
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    return (data ?? []) as CertificateRecord[];
+  }
+
+  async getCertificateByVerificationCode(code: string): Promise<CertificateRecord | null> {
+    const sb = this.client();
+    const { data, error } = await sb.rpc('get_certificate_verification', { p_code: code });
+    if (error || !data) return null;
+    return data as CertificateRecord;
+  }
+
+  async issueCertificate(attemptId: string, type: 'achievement' | 'participation' = 'achievement'): Promise<CertificateRecord> {
+    const sb = this.client();
+    const detail = await this.getResultDetail(attemptId);
+    if (!detail) throw new Error('Result not found');
+    const code = `SEP-${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+    const { data, error } = await sb
+      .from('certificates')
+      .insert({
+        verification_code: code,
+        attempt_id: attemptId,
+        student_id: detail.result.student_email ? detail.result.attempt_id : '',
+        exam_id: detail.exam.id,
+        certificate_type: type,
+        status: 'active',
+        student_name: detail.result.student_name ?? 'Candidate',
+        exam_title: detail.exam.title,
+        subject: detail.exam.subject,
+        class_level: detail.exam.class_level,
+        marks: detail.result.marks,
+        total_marks: detail.result.total_marks,
+        percentage: detail.result.percentage,
+        grade: computeLetterGrade(detail.result.percentage),
+      })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as CertificateRecord;
+  }
+
+  async revokeCertificate(certificateId: string, reason: string): Promise<CertificateRecord> {
+    const sb = this.client();
+    const { data, error } = await sb
+      .from('certificates')
+      .update({ status: 'revoked', revoked_at: new Date().toISOString(), revocation_reason: reason })
+      .eq('id', certificateId)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as CertificateRecord;
+  }
+
+  async listNotifications(): Promise<PortalNotification[]> {
+    const sb = this.client();
+    const { data, error } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50);
+    if (error) return [];
+    return (data ?? []) as PortalNotification[];
+  }
+
+  async markNotificationRead(notificationId: string): Promise<void> {
+    const sb = this.client();
+    await sb.from('notifications').update({ is_read: true }).eq('id', notificationId);
+  }
+
+  async sendNotification(input: { userId?: string; title: string; message: string; category?: string; link?: string }): Promise<void> {
+    const sb = this.client();
+    if (input.userId) {
+      await sb.from('notifications').insert({
+        user_id: input.userId,
+        title: input.title,
+        message: input.message,
+        category: input.category ?? 'announcement',
+        link: input.link ?? null,
+      });
+    }
+  }
+
+  async listRecheckingRequests(allForAdmin = false): Promise<RecheckingRequest[]> {
+    const sb = this.client();
+    let q = sb.from('rechecking_requests').select('*').order('created_at', { ascending: false });
+    if (!allForAdmin) {
+      const { data: authData } = await sb.auth.getUser();
+      if (authData.user) q = q.eq('student_id', authData.user.id);
+    }
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    return (data ?? []) as RecheckingRequest[];
+  }
+
+  async submitRecheckingRequest(attemptId: string, reason: string, questionId?: string): Promise<RecheckingRequest> {
+    const sb = this.client();
+    const { data: authData } = await sb.auth.getUser();
+    if (!authData.user) throw new Error('Authentication required');
+    const { data, error } = await sb
+      .from('rechecking_requests')
+      .insert({ attempt_id: attemptId, student_id: authData.user.id, question_id: questionId ?? null, reason })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as RecheckingRequest;
+  }
+
+  async reviewRecheckingRequest(requestId: string, status: 'approved' | 'rejected', adminResponse: string): Promise<RecheckingRequest> {
+    const sb = this.client();
+    const { data, error } = await sb
+      .from('rechecking_requests')
+      .update({ status, admin_response: adminResponse, updated_at: new Date().toISOString() })
+      .eq('id', requestId)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as RecheckingRequest;
+  }
+
+  async listEvaluationJobs(): Promise<EvaluationJob[]> {
+    const sb = this.client();
+    const { data, error } = await sb.from('evaluation_jobs').select('*').order('updated_at', { ascending: false });
+    if (error) return [];
+    return (data ?? []) as EvaluationJob[];
+  }
+
+  async listAllUsers(): Promise<Profile[]> {
+    const sb = this.client();
+    const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as Profile[];
+  }
+
+  async updateUserRoleAndStatus(userId: string, role: UserRole, status: AccountStatus): Promise<Profile> {
+    const sb = this.client();
+    const { data, error } = await sb.from('profiles').update({ role, status }).eq('id', userId).select().single();
+    if (error) throw new Error(error.message);
+    return data as Profile;
+  }
+
+  async getAppSettings(): Promise<AppSettings> {
+    const sb = this.client();
+    const { data } = await sb.from('app_settings').select('*').eq('id', 'default').maybeSingle();
+    return (
+      (data as AppSettings | null) ?? {
+        id: 'default',
+        portal_name: 'SAURABH EXAM PORTAL',
+        institution_subtitle: 'Institutional Academic Examination Platform',
+        maintenance_mode: false,
+        maintenance_message: 'The portal is undergoing scheduled maintenance.',
+        allow_student_registration: true,
+        default_warning_limit: 3,
+        certificate_min_percentage: 35,
+      }
+    );
+  }
+
+  async updateAppSettings(updates: Partial<AppSettings>): Promise<AppSettings> {
+    const sb = this.client();
+    const { data, error } = await sb.from('app_settings').update(updates).eq('id', 'default').select().single();
+    if (error) throw new Error(error.message);
+    return data as AppSettings;
   }
 }
 

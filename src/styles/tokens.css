@@ -52,6 +52,20 @@
   --max-width: 1240px;
 }
 
+[data-theme='dark'] {
+  --bg-page: #0b1320;
+  --bg-surface: #121e31;
+  --bg-muted: #18263d;
+  --border-color: #273954;
+  --border-strong: #395073;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --navy-100: #1e3a5f;
+  --navy-50: #162844;
+  --navy-900: #93c5fd;
+}
+
 .high-contrast {
   --bg-page: #ffffff;
   --border-color: #111c2d;

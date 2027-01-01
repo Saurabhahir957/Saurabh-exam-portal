@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, BookOpen, ShieldCheck } from 'lucide-react';
+import { AlertCircle, BookOpen, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
 import type { Exam } from '@/types/domain';
 
 export const JoinExamPage: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const initialCode = searchParams.get('code') ?? '';
 
@@ -14,6 +16,18 @@ export const JoinExamPage: React.FC = () => {
   const [acceptedRules, setAcceptedRules] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  useEffect(() => {
+    const on = () => setIsOnline(true);
+    const off = () => setIsOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
 
   useEffect(() => {
     if (!examCode.trim()) {
@@ -38,12 +52,16 @@ export const JoinExamPage: React.FC = () => {
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!isOnline) {
+      setError('An active internet connection is required to start the examination.');
+      return;
+    }
     if (!examCode.trim()) {
       setError('Please enter an examination code.');
       return;
     }
     if (!acceptedRules) {
-      setError('Please acknowledge the examination instructions and integrity guidelines before starting.');
+      setError('Please acknowledge the examination instructions, integrity monitoring, and mandatory auto-submission rules.');
       return;
     }
     setStarting(true);
@@ -57,12 +75,14 @@ export const JoinExamPage: React.FC = () => {
     }
   };
 
+  const extraTime = user?.accessibility_accommodations?.extraTimeMinutes ?? 0;
+
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto' }}>
+    <div style={{ maxWidth: 780, margin: '0 auto' }}>
       <div className="page-header">
         <div>
-          <h1>Join Examination</h1>
-          <p className="page-subtitle">Enter your examination code and review official instructions before starting.</p>
+          <h1>Examination Pre-Check &amp; Join</h1>
+          <p className="page-subtitle">Complete system pre-checks and acknowledge examination rules before starting.</p>
         </div>
       </div>
 
@@ -71,6 +91,29 @@ export const JoinExamPage: React.FC = () => {
           <AlertCircle size={18} /> <span>{error}</span>
         </div>
       )}
+
+      {/* System Pre-Check Panel */}
+      <div className="card" style={{ marginBottom: '1rem' }}>
+        <h3 style={{ marginBottom: '0.6rem' }}>System &amp; Eligibility Pre-Check</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.5rem', fontSize: '0.86rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <CheckCircle2 size={15} color="#065f46" />
+            <span>Authenticated: <strong>{user?.full_name}</strong></span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <CheckCircle2 size={15} color={isOnline ? '#065f46' : '#991b1b'} />
+            <span>Connection: <strong>{isOnline ? 'Online' : 'Offline'}</strong></span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <CheckCircle2 size={15} color="#065f46" />
+            <span>Viewport: <strong>{window.innerWidth}×{window.innerHeight}</strong></span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <CheckCircle2 size={15} color="#065f46" />
+            <span>Extra Time Accommodation: <strong>{extraTime} min</strong></span>
+          </div>
+        </div>
+      </div>
 
       <form onSubmit={handleStart} className="card">
         <div className="form-group">
@@ -84,7 +127,7 @@ export const JoinExamPage: React.FC = () => {
             placeholder="e.g., SSC-GEOM-40"
             required
           />
-          <span className="form-hint">Available demo code: <code>SSC-GEOM-40</code></span>
+          <span className="form-hint">Default SSC Geometry assessment code: <code>SSC-GEOM-40</code></span>
         </div>
 
         {matchedExam && (
@@ -117,7 +160,7 @@ export const JoinExamPage: React.FC = () => {
                 color: 'var(--text-primary)',
               }}
             >
-              {matchedExam.instructions || 'Answer all questions carefully. The timer continues on the server even if the page is refreshed.'}
+              {matchedExam.instructions || 'Answer all questions carefully. The timer is server-authoritative.'}
             </pre>
           </div>
         )}
@@ -125,9 +168,12 @@ export const JoinExamPage: React.FC = () => {
         <div className="alert alert-info">
           <ShieldCheck size={18} />
           <div style={{ fontSize: '0.86rem' }}>
-            <strong>Academic Integrity &amp; Privacy Notice:</strong> Tab switches, window visibility changes, and
-            fullscreen exits are logged for faculty review. No camera, microphone, or background device monitoring is
-            performed. Integrity events are reviewed fairly and do not automatically establish misconduct.
+            <strong>Integrity Monitoring &amp; Mandatory Auto-Submission Policy:</strong>
+            <ul style={{ margin: '0.35rem 0 0 1.1rem', padding: 0 }}>
+              <li>Tab switches, window focus loss, fullscreen exits, and suspicious split-screen resizing are logged.</li>
+              <li>1st verified violation: Warning • 2nd verified violation: Final Warning • 3rd verified violation: Mandatory automatic submission.</li>
+              <li>No hidden camera, microphone, or personal file access is used. All events are reviewed fairly by faculty.</li>
+            </ul>
           </div>
         </div>
 
@@ -139,11 +185,11 @@ export const JoinExamPage: React.FC = () => {
             style={{ marginTop: '0.2rem' }}
           />
           <span style={{ fontSize: '0.9rem' }}>
-            I have read and understood the examination instructions, server-authoritative timing, and integrity policy.
+            I acknowledge the examination rules, privacy-respecting integrity monitoring, and mandatory automatic submission policy.
           </span>
         </label>
 
-        <button type="submit" className="btn btn-primary" disabled={starting}>
+        <button type="submit" className="btn btn-primary" disabled={starting || !isOnline}>
           <BookOpen size={16} /> {starting ? 'Starting Examination...' : 'Start / Resume Examination'}
         </button>
       </form>

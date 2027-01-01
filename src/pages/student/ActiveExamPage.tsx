@@ -162,36 +162,88 @@ export const ActiveExamPage: React.FC = () => {
     };
   }, [attemptId, exam]);
 
-  // Privacy-respecting integrity monitoring (visibility & fullscreen exit)
+  // Deduplicated privacy-respecting integrity monitoring + split-screen protection
+  const lastViolationAtRef = useRef<number>(0);
+  const initialWidthRef = useRef<number>(typeof window !== 'undefined' ? window.innerWidth : 1280);
+
   useEffect(() => {
     if (!attemptId || !exam || attempt?.status !== 'in_progress') return;
 
-    const recordEvent = async (type: 'visibility_hidden' | 'fullscreen_exit', msg: string) => {
-      const count = await getDataService().logIntegrityEvent(attemptId, exam.id, type);
+    const maxWarnings = exam.integrity_warning_limit || 3;
+
+    const recordVerifiedViolation = async (
+      type: 'visibility_hidden' | 'fullscreen_exit' | 'window_blur' | 'split_screen_resize',
+      msg: string,
+      confidence: 'low' | 'medium' | 'high' = 'medium'
+    ) => {
+      const now = Date.now();
+      // Deduplicate related signals within 1.5s (e.g. blur + visibilitychange)
+      if (now - lastViolationAtRef.current < 1500) return;
+      lastViolationAtRef.current = now;
+
+      const count = await getDataService().logIntegrityEvent(attemptId, exam.id, type, {
+        confidence,
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+      });
       setWarningCount(count);
-      setIntegrityNotice(`${msg} (Logged event #${count} of ${exam.integrity_warning_limit}).`);
-      if (exam.auto_submit_on_violation && count >= exam.integrity_warning_limit && !autoSubmittedRef.current) {
+      const remaining = Math.max(0, maxWarnings - count);
+
+      if (count === 1) {
+        setIntegrityNotice(`Warning (1/${maxWarnings}): ${msg}. ${remaining} warnings remaining before mandatory auto-submission.`);
+      } else if (count === 2) {
+        setIntegrityNotice(`Final Warning (2/${maxWarnings}): ${msg}. Next violation triggers mandatory automatic submission.`);
+      } else {
+        setIntegrityNotice(`Violation limit (${maxWarnings}) reached: ${msg}. Finalizing submission...`);
+      }
+
+      if (count >= maxWarnings && !autoSubmittedRef.current) {
         autoSubmittedRef.current = true;
+        await getDataService().logIntegrityEvent(attemptId, exam.id, 'mandatory_auto_submit', {
+          reason: msg,
+          warnings: count,
+        });
         void handleFinalizeSubmission(true);
       }
     };
 
     const onVisibilityChange = () => {
       if (document.hidden) {
-        void recordEvent('visibility_hidden', 'Tab switch or page hidden detected');
+        void recordVerifiedViolation('visibility_hidden', 'Tab switch or page hidden detected', 'high');
       }
+    };
+    const onWindowBlur = () => {
+      void recordVerifiedViolation('window_blur', 'Browser window lost focus', 'medium');
     };
     const onFullscreenChange = () => {
       if (!document.fullscreenElement) {
-        void recordEvent('fullscreen_exit', 'Exited fullscreen mode');
+        void recordVerifiedViolation('fullscreen_exit', 'Exited fullscreen mode', 'high');
       }
+    };
+    const onResize = () => {
+      // Differentiate virtual keyboard / orientation from suspicious split-screen width drop (>28%)
+      const baseW = initialWidthRef.current;
+      const curW = window.innerWidth;
+      if (baseW >= 768 && curW < baseW * 0.72) {
+        void recordVerifiedViolation('split_screen_resize', 'Suspicious split-screen or floating-window resize detected', 'medium');
+      }
+    };
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
     };
 
     document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('blur', onWindowBlur);
     document.addEventListener('fullscreenchange', onFullscreenChange);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('beforeunload', onBeforeUnload);
+
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('blur', onWindowBlur);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('beforeunload', onBeforeUnload);
     };
   }, [attemptId, exam, attempt?.status, handleFinalizeSubmission]);
 
@@ -329,11 +381,11 @@ export const ActiveExamPage: React.FC = () => {
           </div>
 
           <h2 style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>{currentQuestion.title}</h2>
-          <div style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>
+          <div className="protected-prompt" style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>
             <MathText text={currentQuestion.prompt} />
           </div>
           {currentQuestion.description && (
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+            <p className="protected-prompt" style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
               <MathText text={currentQuestion.description} />
             </p>
           )}
@@ -362,6 +414,26 @@ export const ActiveExamPage: React.FC = () => {
 
           {/* Answer Inputs by Question Kind */}
           <div style={{ marginTop: '1rem', marginBottom: '1.25rem' }}>
+            {currentQuestion.kind === 'fill_blank' && (
+              <div className="form-group" style={{ maxWidth: 420 }}>
+                <label htmlFor="blank-answer" className="form-label">Fill in the Blank</label>
+                <input
+                  id="blank-answer"
+                  type="text"
+                  className="form-control"
+                  value={currentValue !== undefined && currentValue !== null ? String(currentValue) : ''}
+                  onPaste={(e) => e.preventDefault()}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    void persistResponse(currentQuestion.id, {
+                      is_answered: val.trim() !== '',
+                      response: { value: val },
+                    });
+                  }}
+                  placeholder="Type your answer..."
+                />
+              </div>
+            )}
             {(currentQuestion.kind === 'mcq' || currentQuestion.kind === 'true_false') && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {currentQuestion.options.map((opt) => {

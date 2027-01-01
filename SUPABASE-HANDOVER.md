@@ -104,3 +104,19 @@ In GitHub Repository -> Settings -> Secrets and variables -> Actions:
 4. Join `SSC-GEOM-40` as student -> verify timer persists on refresh, submit, verify automatic objective grading + `pending_evaluation` status.
 5. Grade construction question in Manual Evaluation -> publish result -> verify student can view & download PDF.
 6. Test `admin-exam-api` with `x-admin-api-key` and `docs/openapi.yaml` in ChatGPT Actions.
+
+---
+
+## 9. Enterprise Upgrade Migration (`202701010004_enterprise_upgrade.sql`) & AI Grading
+
+Execute **4th** in order:
+- `supabase/migrations/202701010004_enterprise_upgrade.sql`
+  - Adds `owner_admin` / `staff` roles, `exam_invitations`, `exam_sessions`, `evaluation_jobs`, `rechecking_requests`, `result_revisions`, `certificates`, `notifications`, `app_settings`, and `public.get_certificate_verification(p_code)`.
+
+Deploy the 3rd Edge Function:
+```bash
+supabase functions deploy ai-assist-grade --project-ref ruwbpdinwehilieqpzdq
+```
+Optional AI Provider Secrets (only if Owner explicitly enables external AI-assisted grading):
+- `AI_PROVIDER_API_KEY`
+- `AI_PROVIDER_MODEL` (default: `gpt-4o-mini`)

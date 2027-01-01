@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
+  Award,
+  Bell,
   BookOpen,
   ClipboardCheck,
   Compass,
@@ -9,14 +11,22 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   PlusCircle,
+  RefreshCw,
   Settings,
   ShieldCheck,
+  Sparkles,
+  Sun,
   User,
   Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { usePreferences } from '@/context/PreferencesContext';
+import type { SupportedLanguage } from '@/i18n/translations';
+import { getDataService } from '@/services/dataService';
+import { isAdminRole } from '@/types/domain';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -25,8 +35,21 @@ interface LayoutProps {
 
 export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false }) => {
   const { user, logout, mode } = useAuth();
+  const { theme, toggleTheme, language, setLanguage, t } = usePreferences();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!user) {
+      setUnreadCount(0);
+      return;
+    }
+    void getDataService()
+      .listNotifications()
+      .then((list) => setUnreadCount(list.filter((n) => !n.is_read).length))
+      .catch(() => {});
+  }, [user]);
 
   const handleLogout = async () => {
     await logout();
@@ -34,11 +57,12 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
   };
 
   const showSidebar = Boolean(user) && !hideSidebar;
+  const userIsAdmin = isAdminRole(user?.role);
 
   return (
     <div className="app-shell">
       <header className="top-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
           {showSidebar && (
             <button
               type="button"
@@ -53,29 +77,67 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
             <span className="brand-badge">
               <Compass size={18} color="#93c5fd" />
             </span>
-            <span>SAURABH EXAM PORTAL</span>
+            <span>{t('portalTitle')}</span>
           </Link>
         </div>
 
         <nav className="header-nav" aria-label="Primary navigation">
+          <select
+            aria-label="Interface Language"
+            value={language}
+            onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
+            style={{
+              background: 'rgba(255,255,255,0.12)',
+              color: '#ffffff',
+              border: '1px solid rgba(255,255,255,0.25)',
+              borderRadius: 4,
+              padding: '0.2rem 0.4rem',
+              fontSize: '0.8rem',
+            }}
+          >
+            <option value="en" style={{ color: '#0f294a' }}>EN</option>
+            <option value="hi" style={{ color: '#0f294a' }}>हिन्दी</option>
+            <option value="mr" style={{ color: '#0f294a' }}>मराठी</option>
+          </select>
+
+          <button
+            type="button"
+            className="nav-link-btn"
+            aria-label={theme === 'light' ? t('darkMode') : t('lightMode')}
+            onClick={toggleTheme}
+            title={theme === 'light' ? t('darkMode') : t('lightMode')}
+          >
+            {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
+
           <Link to="/help" className="hide-mobile">
-            Instructions
+            {t('instructions')}
           </Link>
           {!user ? (
-            <>
-              <Link to="/login">Student Login</Link>
-              <Link to="/admin/login" className="hide-mobile">
-                Admin Login
-              </Link>
-            </>
+            <Link to="/login">{t('studentLogin')}</Link>
           ) : (
             <>
+              <Link to={userIsAdmin ? '/admin/notifications' : '/student/notifications'} aria-label={t('notifications')}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Bell size={15} />
+                  {unreadCount > 0 && (
+                    <span className="badge badge-warning" style={{ padding: '0 5px', fontSize: '0.7rem' }}>
+                      {unreadCount}
+                    </span>
+                  )}
+                </span>
+              </Link>
               <span className="badge badge-navy hide-mobile" style={{ background: 'rgba(255,255,255,0.16)', color: '#fff' }}>
-                {user.role === 'admin' ? 'Administrator' : 'Student'}: {user.full_name || user.email}
+                {user.role === 'owner_admin' || user.role === 'admin'
+                  ? 'Owner Admin'
+                  : user.role === 'staff'
+                    ? 'Examiner'
+                    : 'Student'}
+                : {user.full_name || user.email}
               </span>
               <button type="button" className="nav-link-btn" onClick={handleLogout}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <LogOut size={15} /> Sign Out
+                  <LogOut size={15} /> <span className="hide-mobile">{t('signOut')}</span>
                 </span>
               </button>
             </>
@@ -86,11 +148,11 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
       {mode === 'local' && (
         <div
           style={{
-            background: '#eff6ff',
-            borderBottom: '1px solid #bfdbfe',
-            color: '#1e3a8a',
-            padding: '0.4rem 1.25rem',
-            fontSize: '0.82rem',
+            background: 'var(--info-bg)',
+            borderBottom: '1px solid var(--info-border)',
+            color: 'var(--info-text)',
+            padding: '0.35rem 1.25rem',
+            fontSize: '0.8rem',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -99,9 +161,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
           }}
         >
           <span>
-            <strong>Local Development &amp; Testing Adapter Active:</strong> Using synthetic test data stored in browser localStorage.
+            <strong>Local Testing Adapter Active:</strong> Using synthetic test data in browser localStorage.
           </span>
-          <span>Live Supabase integration activates when VITE_APP_MODE=supabase is configured.</span>
+          <span>Live Supabase activates when VITE_APP_MODE=supabase is configured.</span>
         </div>
       )}
 
@@ -112,30 +174,36 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
             aria-label="Workspace navigation"
             onClick={() => setSidebarOpen(false)}
           >
-            {user.role === 'student' ? (
+            {!userIsAdmin ? (
               <>
                 <div className="sidebar-section-label">Student Portal</div>
                 <NavLink to="/student/dashboard" className="sidebar-link">
-                  <LayoutDashboard size={16} /> Dashboard
+                  <LayoutDashboard size={16} /> {t('dashboard')}
                 </NavLink>
                 <NavLink to="/student/join" className="sidebar-link">
-                  <BookOpen size={16} /> Join Examination
+                  <BookOpen size={16} /> {t('joinExam')}
                 </NavLink>
                 <NavLink to="/student/geometry" className="sidebar-link">
-                  <Compass size={16} /> Geometry Workspace
+                  <Compass size={16} /> {t('geometryWorkspace')}
                 </NavLink>
                 <NavLink to="/student/results" className="sidebar-link">
-                  <ClipboardCheck size={16} /> Results
+                  <ClipboardCheck size={16} /> {t('results')}
+                </NavLink>
+                <NavLink to="/student/certificates" className="sidebar-link">
+                  <Award size={16} /> {t('certificates')}
                 </NavLink>
                 <NavLink to="/student/history" className="sidebar-link">
-                  <FileSpreadsheet size={16} /> Examination History
+                  <FileSpreadsheet size={16} /> {t('examHistory')}
+                </NavLink>
+                <NavLink to="/student/notifications" className="sidebar-link">
+                  <Bell size={16} /> {t('notifications')}
                 </NavLink>
                 <NavLink to="/student/profile" className="sidebar-link">
-                  <User size={16} /> Profile &amp; Accessibility
+                  <User size={16} /> {t('profile')}
                 </NavLink>
                 <div className="sidebar-section-label">Support</div>
                 <NavLink to="/help" className="sidebar-link">
-                  <HelpCircle size={16} /> Exam Instructions
+                  <HelpCircle size={16} /> {t('instructions')}
                 </NavLink>
               </>
             ) : (
@@ -150,24 +218,36 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
                 <NavLink to="/admin/exams/new" className="sidebar-link">
                   <PlusCircle size={16} /> Create Examination
                 </NavLink>
+                <NavLink to="/admin/paper-generator" className="sidebar-link">
+                  <Sparkles size={16} /> Paper Generator
+                </NavLink>
                 <NavLink to="/admin/questions" className="sidebar-link">
                   <FileSpreadsheet size={16} /> Question Bank
                 </NavLink>
                 <NavLink to="/admin/students" className="sidebar-link">
-                  <Users size={16} /> Students
+                  <Users size={16} /> Students &amp; Roles
                 </NavLink>
-                <div className="sidebar-section-label">Assessment</div>
+                <div className="sidebar-section-label">Assessment &amp; Integrity</div>
                 <NavLink to="/admin/submissions" className="sidebar-link">
-                  <ClipboardCheck size={16} /> Submissions &amp; Integrity
+                  <ClipboardCheck size={16} /> Submissions &amp; Queue
+                </NavLink>
+                <NavLink to="/admin/rechecking" className="sidebar-link">
+                  <RefreshCw size={16} /> Rechecking Requests
                 </NavLink>
                 <NavLink to="/admin/results" className="sidebar-link">
                   <ShieldCheck size={16} /> Results &amp; Reports
                 </NavLink>
+                <NavLink to="/admin/certificates" className="sidebar-link">
+                  <Award size={16} /> Certificates
+                </NavLink>
                 <NavLink to="/admin/analytics" className="sidebar-link">
                   <FileSpreadsheet size={16} /> Analytics
                 </NavLink>
+                <NavLink to="/admin/notifications" className="sidebar-link">
+                  <Bell size={16} /> Notifications
+                </NavLink>
                 <NavLink to="/admin/settings" className="sidebar-link">
-                  <Settings size={16} /> Settings &amp; API
+                  <Settings size={16} /> Security &amp; Settings
                 </NavLink>
               </>
             )}
