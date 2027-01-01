@@ -21,7 +21,7 @@ export const StudentResultsPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+    const refreshResults = async () => {
       try {
         const list = await getDataService().listStudentResults();
         if (active) setResults(list);
@@ -30,9 +30,12 @@ export const StudentResultsPage: React.FC = () => {
       } finally {
         if (active) setLoading(false);
       }
-    })();
+    };
+    void refreshResults();
+    const timer = window.setInterval(refreshResults, 20000);
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
   }, []);
 
@@ -62,7 +65,7 @@ export const StudentResultsPage: React.FC = () => {
       <div className="page-header">
         <div>
           <h1>Examination Results</h1>
-          <p className="page-subtitle">View published scores, question-wise breakdown, and download PDF reports.</p>
+          <p className="page-subtitle">View evaluation status, published scores, question-wise breakdown and PDF reports. Status updates automatically.</p>
         </div>
       </div>
 

@@ -16,7 +16,7 @@ export const PrivacyPolicyPage: React.FC = () => (
       </p>
       <h3>2. Integrity Monitoring Transparency</h3>
       <p>
-        During active examinations, the portal logs standard browser visibility, tab-switch, and fullscreen-exit events
+        During active examinations, the portal logs reported prolonged page departures and network events
         with timestamps. We never access webcams, microphones, local files, or background applications.
       </p>
       <h3>3. Data Access &amp; Security</h3>

@@ -65,7 +65,7 @@ export const LandingPage: React.FC = () => {
           </div>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', margin: 0 }}>
             Digital compass, straightedge, protractor, perpendicular bisector, parallel line, tangent, and angle construction
-            tools with deterministic geometric verification.
+            tools for submitting constructions for examiner review.
           </p>
         </div>
 
@@ -87,7 +87,7 @@ export const LandingPage: React.FC = () => {
           <h3 style={{ margin: 0 }}>Privacy-Respecting Academic Integrity</h3>
         </div>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', margin: 0 }}>
-          Examinations log only standard browser visibility, viewport, and fullscreen events after informing candidates upfront.
+          Examinations report prolonged page departures after informing candidates upfront; resize and fullscreen changes are not cheating evidence.
           No hidden camera, microphone, or invasive device surveillance is ever used.
         </p>
       </section>

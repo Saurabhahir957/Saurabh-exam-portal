@@ -1745,15 +1745,9 @@ class SupabaseDataService implements IDataService {
   }
 
   async listStudentResults(): Promise<ExamResult[]> {
-    const sb = this.client();
-    const { data, error } = await sb
-      .from('results')
-      .select('*, attempts!inner(exam_id, exams(title))');
+    const { data, error } = await this.client().rpc('get_my_exam_results');
     if (error) throw new Error(error.message);
-    return (data ?? []).map((row: Record<string, unknown>) => ({
-      ...(row as unknown as ExamResult),
-      exam_title: ((row.attempts as { exams?: { title?: string } })?.exams?.title) ?? 'Examination',
-    }));
+    return (data ?? []) as ExamResult[];
   }
 
   async listStudentAttempts(): Promise<Array<{ attempt: Attempt; exam: Exam; result?: ExamResult }>> {
