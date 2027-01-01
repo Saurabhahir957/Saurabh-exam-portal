@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "questions": [
+    {
+      "title": "Sample MCQ with KaTeX",
+      "prompt": "In a right-angled triangle $ABC$ with $\\angle B = 90^\\circ$, if $AB = 9\\text{ cm}$ and $BC = 12\\text{ cm}$, find the length of hypotenuse $AC$.",
+      "kind": "mcq",
+      "options": [
+        { "id": "A", "label": "A", "text": "$13\\text{ cm}$" },
+        { "id": "B", "label": "B", "text": "$15\\text{ cm}$" },
+        { "id": "C", "label": "C", "text": "$18\\text{ cm}$" },
+        { "id": "D", "label": "D", "text": "$21\\text{ cm}$" }
+      ],
+      "answer": "B",
+      "marks": 1,
+      "position": 1,
+      "difficulty": "easy",
+      "subject_tag": "Geometry",
+      "chapter_tag": "Pythagoras Theorem",
+      "explanation": "$AC = \\sqrt{9^2 + 12^2} = \\sqrt{81 + 144} = \\sqrt{225} = 15\\text{ cm}$.",
+      "rubric": "1 mark for selecting option B."
+    },
+    {
+      "title": "Sample Numerical Question",
+      "prompt": "Find the geometric mean of $4$ and $9$.",
+      "kind": "numeric",
+      "answer": 6,
+      "numerical_tolerance": 0.01,
+      "marks": 2,
+      "position": 2,
+      "difficulty": "easy",
+      "subject_tag": "Geometry",
+      "chapter_tag": "Geometric Mean",
+      "explanation": "Geometric mean $= \\sqrt{4 \\times 9} = \\sqrt{36} = 6$.",
+      "rubric": "2 marks for exact value 6."
+    }
+  ]
+}

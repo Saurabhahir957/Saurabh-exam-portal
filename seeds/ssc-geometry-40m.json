@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "exam": {
+    "title": "Maharashtra State Board SSC — Mathematics Part II (Geometry) Assessment",
+    "subject": "Mathematics Part II — Geometry",
+    "board": "Maharashtra State Board",
+    "class_level": "10th SSC",
+    "exam_code": "SSC-GEOM-40",
+    "duration_minutes": 45,
+    "total_marks": 40,
+    "passing_marks": 14
+  },
+  "topic_distribution": {
+    "Pythagoras Theorem": 10,
+    "Geometric Mean": 5,
+    "Circle and Tangents": 10,
+    "Geometric Constructions": 15
+  }
+}

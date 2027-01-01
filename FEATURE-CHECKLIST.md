@@ -1,0 +1,22 @@
+# SAURABH EXAM PORTAL — Feature Checklist
+
+- [x] Institutional Navy/White/Light-Grey Academic UI (`src/styles/tokens.css`, `src/styles/global.css`)
+- [x] Responsive Desktop, Tablet & Mobile Layouts with Accessible Controls
+- [x] All 29 Required Pages & Routes (`src/App.tsx`, `HashRouter` + `public/404.html`)
+- [x] Student & Administrator Auth, Role Protection, Password Reset, Profile & Accessibility
+- [x] Admin Dashboard with Real Database/Adapter Statistics & Audit Logs
+- [x] Exam Creation, Editing, Duplication, Versioning, Publishing, Closing, Archiving & Share Links
+- [x] Advanced Question Bank (All 11 Question Types, KaTeX, Rubrics, Bulk JSON Import, JSON/CSV Export)
+- [x] Student Examination Engine (Server-Authoritative Timer, Palette, Auto-Save, Offline Queue, Auto-Submit)
+- [x] Privacy-Respecting Integrity Monitoring (Visibility, Fullscreen Exit, Fair Review Logs)
+- [x] Interactive Geometry Construction Engine (16 Tools, Ruler, Compass, Protractor, Undo/Redo, Zoom/Pan, Touch/Mouse, JSON+SVG Save, Handwritten Upload)
+- [x] Initial 40-Mark Maharashtra State Board 10th SSC Geometry Seed Exam (`SSC-GEOM-40`)
+- [x] Automatic Objective Evaluation Engine + Clamping + Tolerance + Partial Marks
+- [x] Manual Evaluation System (Proofs, Constructions, Rubrics, Comments, Re-evaluation, Publish)
+- [x] PDF Report Card Generation (`jsPDF`) & Formula-Safe CSV Exports
+- [x] Supabase Non-Destructive SQL Migrations (`supabase/migrations/202701010001..0003.sql`)
+- [x] Supabase Edge Functions (`admin-exam-api`, `evaluate-attempt`) & OpenAPI 3.1.0 Spec
+- [x] Automated Unit & Integration Tests (`vitest`)
+- [x] GitHub Actions CI/CD Workflow (`.github/workflows/ci-cd.yml`)
+- [x] Mandatory Handover Documentation (`SUPABASE-HANDOVER.md`)
+- [ ] Live Supabase Migration Execution & Edge Function Deployment (Pending Owner Supabase Access)

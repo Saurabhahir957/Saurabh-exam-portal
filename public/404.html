@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SAURABH EXAM PORTAL</title>
+    <script>
+      // GitHub Pages SPA fallback redirect to HashRouter root
+      (function () {
+        var repoBase = '/Saurabh-exam-portal/';
+        var path = window.location.pathname;
+        var hash = window.location.hash || '';
+        if (!hash && path.indexOf(repoBase) === 0) {
+          var route = path.slice(repoBase.length);
+          window.location.replace(repoBase + '#/' + route + window.location.search);
+        } else {
+          window.location.replace(repoBase + '#/404');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>JavaScript is required to run SAURABH EXAM PORTAL.</noscript>
+  </body>
+</html>

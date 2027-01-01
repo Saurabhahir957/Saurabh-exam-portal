@@ -1,0 +1,147 @@
+openapi: 3.1.0
+info:
+  title: SAURABH EXAM PORTAL — Administrator Examination API
+  version: 1.0.0
+  description: >
+    Authenticated Administrator API for creating, updating, importing, publishing,
+    and analyzing examinations via Supabase Edge Functions and ChatGPT Actions.
+servers:
+  - url: https://ruwbpdinwehilieqpzdq.supabase.co/functions/v1/admin-exam-api
+    description: Supabase Production Edge Function
+security:
+  - AdminApiKey: []
+  - BearerAuth: []
+components:
+  securitySchemes:
+    AdminApiKey:
+      type: apiKey
+      in: header
+      name: x-admin-api-key
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ExamInput:
+      type: object
+      required: [title, duration_minutes]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        subject:
+          type: string
+        board:
+          type: string
+        class_level:
+          type: string
+        duration_minutes:
+          type: integer
+          minimum: 1
+          maximum: 480
+        total_marks:
+          type: number
+        passing_marks:
+          type: number
+        exam_code:
+          type: string
+        instructions:
+          type: string
+    QuestionInput:
+      type: object
+      required: [prompt, kind, marks]
+      properties:
+        title:
+          type: string
+        prompt:
+          type: string
+        description:
+          type: string
+        kind:
+          type: string
+          enum: [mcq, multiple_mcq, true_false, numeric, short_answer, long_answer, equation, proof, construction, diagram, image]
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              text:
+                type: string
+        answer:
+          description: Correct answer value (hidden from students until result publication)
+        marks:
+          type: number
+          minimum: 0.5
+        position:
+          type: integer
+        numerical_tolerance:
+          type: number
+        rubric:
+          type: string
+        explanation:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        subject_tag:
+          type: string
+        chapter_tag:
+          type: string
+paths:
+  /:
+    get:
+      summary: Read operations (list_exams, get_submissions, get_results, get_stats)
+      parameters:
+        - name: action
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [list_exams, get_submissions, get_results, get_stats]
+        - name: exam_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response
+        '401':
+          description: Unauthorized
+        '429':
+          description: Rate limit exceeded
+    post:
+      summary: Write operations (create_exam, update_exam, add_questions, import_question_set, update_question, publish_exam, close_exam)
+      parameters:
+        - name: action
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [create_exam, update_exam, add_questions, import_question_set, update_question, publish_exam, close_exam]
+        - name: x-idempotency-key
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Operation completed
+        '201':
+          description: Resource created
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
