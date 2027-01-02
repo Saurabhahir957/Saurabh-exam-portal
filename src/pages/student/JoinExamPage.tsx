@@ -5,12 +5,15 @@ import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
 import { enterDesktopFullscreen } from '@/utils/examGuard';
 import { StandardSelect } from '@/components/StandardPicker';
+import { ExamStartCountdown } from '@/components/ExamStartCountdown';
+import { useExamClock } from '@/hooks/useExamClock';
 import { STANDARDS, browseExams, examMatchesStandard, examAvailability } from '@/utils/standards';
 import type { Exam } from '@/types/domain';
 
 export const JoinExamPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const now = useExamClock();
   const navigate = useNavigate();
   const initialCode = searchParams.get('code') ?? '';
 
@@ -44,6 +47,8 @@ export const JoinExamPage: React.FC = () => {
   const available = browseExams(exams, standard);
   const matchedExam = exams.find(e => examMatchesStandard(e, standard) && e.exam_code.toUpperCase() === examCode.trim().toUpperCase()) ?? null;
 
+  const isUpcoming = matchedExam !== null && examAvailability(matchedExam, now) === 'upcoming';
+
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -53,6 +58,10 @@ export const JoinExamPage: React.FC = () => {
     }
     if (!standard) { setError('Select your standard first.'); return; }
     if (!matchedExam) { setError('Select a published test or enter a valid exam code for your standard.'); return; }
+    if (examAvailability(matchedExam) === 'upcoming') {
+      setError('This examination has not started yet. Please wait for the countdown.');
+      return;
+    }
     if (!examCode.trim()) {
       setError('Please enter an examination code.');
       return;
@@ -100,8 +109,8 @@ export const JoinExamPage: React.FC = () => {
           <h2>2. Select a test</h2>
           {loadingExams ? <p>Loading tests...</p> : available.length===0 ? <p className="muted-copy">No published tests for this standard yet.</p> : <div className="standard-test-list">
             {available.map(exam=><button key={exam.id} type="button" className={'test-choice '+(examCode.toUpperCase()===exam.exam_code.toUpperCase()?'selected':'')} onClick={()=>{setExamCode(exam.exam_code);setAcceptedRules(false);setError(null);}}>
-              <span><strong>{exam.title}</strong><small>{exam.subject} · {exam.duration_minutes} min · {exam.total_marks} marks</small></span>
-              <span className={'badge '+(examAvailability(exam)==='open'?'badge-success':'badge-muted')}>{examAvailability(exam)}</span>
+              <span style={{ minWidth: 0 }}><ExamStartCountdown exam={exam} now={now} /><strong>{exam.title}</strong><small>{exam.subject} · {exam.duration_minutes} min · {exam.total_marks} marks</small></span>
+              <span className={'badge '+(examAvailability(exam, now)==='open'?'badge-success':'badge-muted')}>{examAvailability(exam, now)}</span>
             </button>)}
           </div>}
         </div>}
@@ -156,6 +165,7 @@ export const JoinExamPage: React.FC = () => {
               marginBottom: '1rem',
             }}
           >
+            <ExamStartCountdown exam={matchedExam} now={now} />
             <h2 style={{ marginBottom: '0.35rem' }}>{matchedExam.title}</h2>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
               {matchedExam.description}
@@ -207,8 +217,8 @@ export const JoinExamPage: React.FC = () => {
           </span>
         </label>
 
-        <button type="submit" className="btn btn-primary" disabled={starting || !isOnline || !standard || !matchedExam || !acceptedRules}>
-          <BookOpen size={16} /> {starting ? 'Starting Examination...' : 'Start / Resume Examination'}
+        <button type="submit" className="btn btn-primary" disabled={starting || !isOnline || !standard || !matchedExam || !acceptedRules || isUpcoming}>
+          <BookOpen size={16} /> {starting ? 'Starting Examination...' : isUpcoming ? 'Exam has not started yet' : 'Start / Resume Examination'}
         </button>
       </form>
     </div>

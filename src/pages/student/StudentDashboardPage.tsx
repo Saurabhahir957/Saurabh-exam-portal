@@ -5,11 +5,14 @@ import { BookOpen, Clock, Compass, FileCheck2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
 import { StandardSelect } from '@/components/StandardPicker';
+import { ExamStartCountdown } from '@/components/ExamStartCountdown';
+import { useExamClock } from '@/hooks/useExamClock';
 import { browseExams, examAvailability, standardLabel } from '@/utils/standards';
 import type { Attempt, Exam, ExamResult } from '@/types/domain';
 
 export const StudentDashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const now = useExamClock();
   const [standard, setStandard] = useState('');
   const [exams, setExams] = useState<Exam[]>([]);
   const [attempts, setAttempts] = useState<Array<{ attempt: Attempt; exam: Exam; result?: ExamResult }>>([]);
@@ -112,11 +115,12 @@ export const StudentDashboardPage: React.FC = () => {
                   gap: '0.75rem',
                 }}
               >
-                <div>
+                <div style={{ minWidth: 0 }}>
+                  <ExamStartCountdown exam={exam} now={now} />
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <strong>{exam.title}</strong>
                     <span className="badge badge-navy">{standardLabel(standard)}</span>
-                    <span className={'badge '+(examAvailability(exam)==='open'?'badge-success':'badge-muted')}>{examAvailability(exam)}</span>
+                    <span className={'badge '+(examAvailability(exam, now)==='open'?'badge-success':'badge-muted')}>{examAvailability(exam, now)}</span>
                   </div>
                   <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
                     {exam.board} • {exam.class_level} • {exam.subject}
