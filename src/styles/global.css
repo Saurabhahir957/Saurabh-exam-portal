@@ -772,3 +772,7 @@ h3 { font-size: 1.04rem; }
 .exam-guard-card>svg {color:#d97706;margin-bottom:.75rem;}
 .exam-guard-card .btn {margin:.8rem 0;}
 .guard-countdown {font-size:2.5rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--warning-text);}
+
+.exam-remove-overlay {position:fixed;inset:0;z-index:150;background:rgba(9,26,50,.68);display:grid;place-items:center;padding:1rem;}
+.exam-remove-card {width:min(100%,480px);padding:1.4rem;}
+.exam-remove-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.6rem;margin-top:1.1rem;}

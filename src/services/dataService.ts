@@ -37,6 +37,12 @@ export interface AuthSession {
 }
 
 export type ExamFullscreenState = 'active' | 'inactive' | 'unavailable';
+export interface ExamRemovalResult {
+  action: 'deleted' | 'archived';
+  attempt_count: number;
+  certificate_count: number;
+}
+
 export interface ExamMonitorResult {
   status: Attempt['status'];
   warning_count: number;
@@ -81,7 +87,7 @@ export interface IDataService {
   updateExam(examId: string, updates: Partial<Exam>): Promise<Exam>;
   duplicateExam(examId: string): Promise<Exam>;
   setExamStatus(examId: string, status: ExamStatus): Promise<Exam>;
-  deleteExam(examId: string): Promise<void>;
+  deleteExam(examId: string): Promise<ExamRemovalResult>;
 
   // Questions & Answer Keys
   listQuestions(examId: string): Promise<Question[]>;
@@ -474,17 +480,26 @@ class LocalDevDataService implements IDataService {
     return db.exams[idx];
   }
 
-  async deleteExam(examId: string): Promise<void> {
-    this.requireAdmin();
-    const db = this.readDb();
-    if (db.attempts.some((a) => a.exam_id === examId)) {
-      throw new Error('Cannot delete an examination that already has student attempts. Archive it instead.');
+  async deleteExam(examId: string): Promise<ExamRemovalResult> {
+    const user=this.requireAdmin();
+    if(!isOwnerRole(user.role))throw new Error('Owner admin required to remove a test');
+    const db=this.readDb();
+    const exam=db.exams.find(e=>e.id===examId);
+    if(!exam)throw new Error('Test not found or already removed');
+    const attempt_count=db.attempts.filter(a=>a.exam_id===examId).length;
+    const certificate_count=(db.certificates??[]).filter(c=>c.exam_id===examId).length;
+    const action=attempt_count>0||certificate_count>0?'archived':'deleted';
+    if(action==='archived'){
+      exam.status='archived';exam.updated_at=new Date().toISOString();
+    }else{
+      db.exams=db.exams.filter(e=>e.id!==examId);
+      const qIds=new Set(db.questions.filter(q=>q.exam_id===examId).map(q=>q.id));
+      db.questions=db.questions.filter(q=>q.exam_id!==examId);
+      db.answerKeys=db.answerKeys.filter(a=>!qIds.has(a.question_id));
     }
-    db.exams = db.exams.filter((e) => e.id !== examId);
-    const qIds = new Set(db.questions.filter((q) => q.exam_id === examId).map((q) => q.id));
-    db.questions = db.questions.filter((q) => q.exam_id !== examId);
-    db.answerKeys = db.answerKeys.filter((a) => !qIds.has(a.question_id));
+    db.auditLogs.unshift({id:'audit-'+crypto.randomUUID(),actor_id:user.id,actor_role:user.role,action:'exam_'+action,resource_type:'exam',resource_id:examId,metadata:{attempt_count,certificate_count},created_at:new Date().toISOString()});
     this.writeDb(db);
+    return {action,attempt_count,certificate_count};
   }
 
   async listQuestions(examId: string): Promise<Question[]> {
@@ -1605,10 +1620,11 @@ class SupabaseDataService implements IDataService {
     return this.updateExam(examId, { status });
   }
 
-  async deleteExam(examId: string): Promise<void> {
-    const sb = this.client();
-    const { error } = await sb.from('exams').delete().eq('id', examId);
-    if (error) throw new Error(error.message);
+  async deleteExam(examId: string): Promise<ExamRemovalResult> {
+    const {data,error}=await this.client().rpc('remove_exam',{p_exam_id:examId});
+    if(error)throw new Error(error.message);
+    if(data?.action!=='deleted'&&data?.action!=='archived')throw new Error('The server did not confirm test removal.');
+    return data as ExamRemovalResult;
   }
 
   async listQuestions(examId: string): Promise<Question[]> {
