@@ -20,7 +20,7 @@ import {
   TermsOfUsePage,
   UnauthorizedPage,
 } from '@/pages/StaticPages';
-import { StudentLeaderboardPage } from '@/pages/student/StudentLeaderboardPage';
+import { AdminLeaderboardPage, StudentLeaderboardPage } from '@/pages/student/StudentLeaderboardPage';
 import { StudentDashboardPage } from '@/pages/student/StudentDashboardPage';
 import { JoinExamPage } from '@/pages/student/JoinExamPage';
 import { ActiveExamPage } from '@/pages/student/ActiveExamPage';
@@ -169,6 +169,7 @@ const AppRoutes: React.FC = () => {
         path="/admin/results"
         element={<ProtectedRoute allowedRoles={['owner_admin', 'admin', 'staff']}><Layout><ResultManagementPage /></Layout></ProtectedRoute>}
       />
+      <Route path="/admin/leaderboard" element={<ProtectedRoute allowedRoles={['owner_admin', 'admin', 'staff']}><Layout><AdminLeaderboardPage /></Layout></ProtectedRoute>} />
       <Route
         path="/admin/certificates"
         element={<ProtectedRoute allowedRoles={['owner_admin', 'admin', 'staff']}><Layout><AdminCertificatesPage /></Layout></ProtectedRoute>}

@@ -222,3 +222,12 @@ input[type='checkbox'],input[type='radio'] {accent-color:#618ec5}
   .student-shell:not(.exam-focus) .header-nav a,.student-shell:not(.exam-focus) .nav-link-btn {padding:5px}
   .student-page-actions .btn,.student-page-actions .app-install {flex-basis:100%}
 }
+
+.ranking-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+.ranking-filters>div {min-width:0}
+.ranking-filters .form-control {width:100%;min-width:0}
+.ranking-catalog-note {margin:.8rem 0 0}
+.ranking-visibility {display:flex;align-items:flex-start;gap:.65rem;margin-top:1rem;padding:1rem;border:1px solid var(--reading-border);border-radius:9px;background:var(--reading-surface);color:var(--text-primary);cursor:pointer}
+.ranking-visibility input {margin-top:.3rem;flex-shrink:0;min-width:18px;min-height:18px}
+.ranking-visibility small {display:block;color:var(--text-secondary);line-height:1.55}
+@media(max-width:680px) {.ranking-filters {grid-template-columns:1fr}}

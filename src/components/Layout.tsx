@@ -257,6 +257,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
                 <NavLink to="/admin/results" className="sidebar-link">
                   <ShieldCheck size={16} /> Results &amp; Reports
                 </NavLink>
+                <NavLink to="/admin/leaderboard" className="sidebar-link">
+                  <Trophy size={16} /> Ranking History
+                </NavLink>
                 <NavLink to="/admin/certificates" className="sidebar-link">
                   <Award size={16} /> Certificates
                 </NavLink>

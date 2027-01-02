@@ -1,4 +1,4 @@
-import { rankConsentingStudents, type ClassRank } from '@/utils/classLeaderboard';
+import { rankConsentingStudents, rankingCatalog, type ClassRank, type RankingCatalogEntry, type RankingFilters } from '@/utils/classLeaderboard';
 import { standardOf } from '@/utils/standards';
 import { getEnvConfig } from '@/config/env';
 import { getSupabaseClient } from '@/services/supabaseClient';
@@ -114,6 +114,8 @@ export interface IDataService {
   getLeaderboardConsent(): Promise<boolean>;
   setLeaderboardConsent(enabled: boolean): Promise<void>;
   listClassLeaderboard(standard: string): Promise<ClassRank[]>;
+  listRankingCatalog(standard: string): Promise<RankingCatalogEntry[]>;
+  listRankingHistory(filters: RankingFilters): Promise<ClassRank[]>;
   listStudentResults(): Promise<ExamResult[]>;
   listStudentAttempts(): Promise<Array<{ attempt: Attempt; exam: Exam; result?: ExamResult }>>;
   getResultDetail(attemptId: string): Promise<{ result: ExamResult; exam: Exam; questions: Question[]; responses: StudentResponse[]; constructions: ConstructionSubmission[]; integrityEvents: IntegrityEvent[] } | null>;
@@ -946,6 +948,26 @@ class LocalDevDataService implements IDataService {
     const db = this.readDb();
     const consent = new Set(db.profiles.filter(p => localStorage.getItem('sep_local_rank_consent_' + p.id) === 'true').map(p => p.id));
     return rankConsentingStudents(standard, db.profiles, db.exams, db.attempts, db.results, consent);
+  }
+
+  private rankingContext(standard: string) {
+    const user = this.requireUser();
+    const admin = isAdminRole(user.role);
+    if (user.status !== 'active' || !/^(1[0-2]|[1-9])$/.test(standard) || (!admin && (user.role !== 'student' || standardOf(user.board_class) !== standard))) throw new Error('Ranking access denied');
+    const db = this.readDb();
+    const exams = db.exams.filter(e => admin || !e.invited_only || db.attempts.some(a => a.exam_id === e.id && a.student_id === user.id));
+    return { db, exams, admin };
+  }
+
+  async listRankingCatalog(standard: string): Promise<RankingCatalogEntry[]> {
+    const { db, exams } = this.rankingContext(standard);
+    return rankingCatalog(exams, db.attempts, db.results, standard);
+  }
+
+  async listRankingHistory(filters: RankingFilters): Promise<ClassRank[]> {
+    const { db, exams, admin } = this.rankingContext(filters.standard);
+    const consent = new Set(db.profiles.filter(p => localStorage.getItem('sep_local_rank_consent_' + p.id) === 'true').map(p => p.id));
+    return rankConsentingStudents(filters.standard, db.profiles, exams, db.attempts, db.results, consent, { subject: filters.subject, examId: filters.examId, includeAll: admin && filters.visibleOnly === false });
   }
 
   async listStudentResults(): Promise<ExamResult[]> {
@@ -1850,6 +1872,20 @@ class SupabaseDataService implements IDataService {
     const { data, error } = await this.client().rpc('get_class_leaderboard', { p_standard: standard });
     if (error) throw new Error(error.message);
     return ((data ?? []) as ClassRank[]).map(row => ({ rank: Number(row.rank), full_name: String(row.full_name) }));
+  }
+
+  async listRankingCatalog(standard: string): Promise<RankingCatalogEntry[]> {
+    const { data, error } = await this.client().rpc('get_ranking_catalog', { p_standard: standard });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as RankingCatalogEntry[];
+  }
+
+  async listRankingHistory(filters: RankingFilters): Promise<ClassRank[]> {
+    const { data, error } = await this.client().rpc('get_ranking_history', {
+      p_standard: filters.standard, p_subject: filters.subject || null, p_exam_id: filters.examId || null, p_visible_only: filters.visibleOnly !== false,
+    });
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as ClassRank[]).map(row => ({rank:Number(row.rank),full_name:String(row.full_name)}));
   }
 
   async listStudentResults(): Promise<ExamResult[]> {
