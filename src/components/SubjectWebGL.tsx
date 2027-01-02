@@ -59,7 +59,7 @@ export function SubjectWebGL({kind}:{kind:SubjectVisualKind}){
       const position=gl.getAttribLocation(program,'a_position');gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,3,gl.FLOAT,false,0,0);
       const time=gl.getUniformLocation(program,'u_time');
       const color=gl.getUniformLocation(program,'u_color');
-      const rgb=kind==='geography'?[.30,.83,.95]:kind==='physics'?[.88,.68,1]:[.67,.77,1];
+      const rgb=kind==='geography'?[.18,.67,.80]:kind==='physics'?[.25,.67,.92]:[.18,.47,.86];
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.clearColor(0,0,0,0);
       activeContexts++;let frame=0;let last=0;
       const draw=(now:number)=>{

@@ -104,9 +104,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
             value={language}
             onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
             style={{
-              background: 'rgba(255,255,255,0.12)',
-              color: '#ffffff',
-              border: '1px solid rgba(255,255,255,0.25)',
+              background: 'var(--reading-surface)',
+              color: 'var(--header-fg)',
+              border: '1px solid var(--header-border)',
               borderRadius: 4,
               padding: '0.2rem 0.4rem',
               fontSize: '0.8rem',
@@ -139,7 +139,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
                 <span className="notification-label hide-mobile">{t('notifications')}</span>
                 {unreadCount>0&&<span className="notification-count">{unreadCount>=50?'50+':unreadCount}</span>}
               </Link>}
-              <span className="badge badge-navy hide-mobile" style={{ background: 'rgba(255,255,255,0.16)', color: '#fff' }}>
+              <span className="badge badge-navy hide-mobile" style={{ background: 'var(--navy-100)', color: 'var(--header-fg)' }}>
                 {user.role === 'owner_admin' || user.role === 'admin'
                   ? 'Owner Admin'
                   : user.role === 'staff'

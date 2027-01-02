@@ -17,7 +17,7 @@ const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
 export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    return localStorage.getItem('sep_theme') === 'light' ? 'light' : 'dark';
+    return localStorage.getItem('sep_palette') === 'white-blue' && localStorage.getItem('sep_theme') === 'dark' ? 'dark' : 'light';
   });
   const [motion, setMotion] = useState(() => localStorage.getItem('sep_motion') !== 'off');
   const [language, setLanguageState] = useState<SupportedLanguage>(() => {
@@ -27,6 +27,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('sep_theme', theme);
+    localStorage.setItem('sep_palette', 'white-blue');
   }, [theme]);
 
   useEffect(() => {
