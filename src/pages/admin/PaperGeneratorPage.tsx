@@ -1,3 +1,4 @@
+import { AdminStandardSelect } from '@/components/StandardPicker';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
@@ -128,7 +129,7 @@ export const PaperGeneratorPage: React.FC = () => {
           </div>
           <div className="form-group">
             <label className="form-label">Class</label>
-            <input className="form-control" value={classLevel} onChange={(e) => setClassLevel(e.target.value)} />
+            <AdminStandardSelect id="paper-standard" value={classLevel} onChange={setClassLevel} />
           </div>
         </div>
 

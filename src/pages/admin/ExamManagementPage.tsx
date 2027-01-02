@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, Edit, PlusCircle, Trash2 } from 'lucide-react';
+import { Copy, Edit, PlusCircle, Trash2, FileText } from 'lucide-react';
 import { getDataService } from '@/services/dataService';
-import type { Exam, ExamStatus } from '@/types/domain';
+import { PrintPreview, QuestionPaper } from '@/components/PrintPreview';
+import { STANDARDS, standardLabel, examMatchesStandard } from '@/utils/standards';
+import type { Exam, ExamStatus, Question } from '@/types/domain';
 
 export const ExamManagementPage: React.FC = () => {
   const [exams, setExams] = useState<Exam[]>([]);
+  const [standard, setStandard] = useState('all');
+  const [paper, setPaper] = useState<{exam:Exam;questions:Question[]}|null>(null);
+  const [paperLoading, setPaperLoading] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [loading, setLoading] = useState(true);
@@ -68,6 +73,13 @@ export const ExamManagementPage: React.FC = () => {
     setMessage(`Copied shareable link for code ${code}.`);
   };
 
+  const openPaper = async (exam:Exam) => {
+    setPaperLoading(exam.id); setError(null);
+    try { setPaper({exam,questions:await getDataService().listQuestions(exam.id)}); }
+    catch(err){setError(err instanceof Error?err.message:'Unable to open question paper.');}
+    finally{setPaperLoading('');}
+  };
+
   const filtered = exams.filter((e) => {
     const matchesSearch =
       !search.trim() ||
@@ -75,7 +87,7 @@ export const ExamManagementPage: React.FC = () => {
       e.exam_code.toLowerCase().includes(search.toLowerCase()) ||
       e.subject.toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'all' || e.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesStatus && (standard==='all'||examMatchesStandard(e,standard));
   });
 
   return (
@@ -90,6 +102,7 @@ export const ExamManagementPage: React.FC = () => {
         </Link>
       </div>
 
+      {paper&&<PrintPreview title="Question paper" onClose={()=>setPaper(null)}><QuestionPaper exam={paper.exam} questions={paper.questions}/></PrintPreview>}
       {message && <div className="alert alert-success">{message}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
 
@@ -103,6 +116,10 @@ export const ExamManagementPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          <select aria-label="Filter by standard" className="form-control" style={{maxWidth:180}} value={standard} onChange={e=>setStandard(e.target.value)}>
+            <option value="all">All standards</option>
+            {STANDARDS.map(s=><option key={s} value={s}>{standardLabel(s)}</option>)}
+          </select>
           <select
             className="form-control"
             style={{ maxWidth: 200 }}
@@ -166,7 +183,7 @@ export const ExamManagementPage: React.FC = () => {
                         </Link>
                         {e.status === 'draft' && (
                           <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleStatusChange(e.id, 'published')}>
-                            Publish
+                            Publish to {e.class_level}
                           </button>
                         )}
                         {e.status === 'published' && (
@@ -179,6 +196,9 @@ export const ExamManagementPage: React.FC = () => {
                             Archive
                           </button>
                         )}
+                        <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(paperLoading)} onClick={()=>void openPaper(e)}>
+                          <FileText size={14}/> {paperLoading===e.id?'Opening…':'Question paper PDF'}
+                        </button>
                         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleDuplicate(e.id)}>
                           <Copy size={13} /> Duplicate
                         </button>

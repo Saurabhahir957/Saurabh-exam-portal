@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, BookOpen, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
+import { StandardSelect } from '@/components/StandardPicker';
+import { STANDARDS, browseExams, examMatchesStandard, examAvailability } from '@/utils/standards';
 import type { Exam } from '@/types/domain';
 
 export const JoinExamPage: React.FC = () => {
@@ -11,8 +13,10 @@ export const JoinExamPage: React.FC = () => {
   const navigate = useNavigate();
   const initialCode = searchParams.get('code') ?? '';
 
+  const [standard, setStandard] = useState(STANDARDS.includes(searchParams.get('standard') || '') ? searchParams.get('standard')! : '');
+  const [exams, setExams] = useState<Exam[]>([]);
+  const [loadingExams, setLoadingExams] = useState(true);
   const [examCode, setExamCode] = useState(initialCode);
-  const [matchedExam, setMatchedExam] = useState<Exam | null>(null);
   const [acceptedRules, setAcceptedRules] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -30,24 +34,14 @@ export const JoinExamPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!examCode.trim()) {
-      setMatchedExam(null);
-      return;
-    }
     let active = true;
-    (async () => {
-      try {
-        const list = await getDataService().listExams(false);
-        const found = list.find((e) => e.exam_code.toUpperCase() === examCode.trim().toUpperCase()) ?? null;
-        if (active) setMatchedExam(found);
-      } catch {
-        if (active) setMatchedExam(null);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [examCode]);
+    getDataService().listExams(false).then(list => { if (active) setExams(list); })
+      .catch(err => { if (active) setError(err instanceof Error ? err.message : 'Could not load examinations.'); })
+      .finally(() => { if (active) setLoadingExams(false); });
+    return () => { active = false; };
+  }, []);
+  const available = browseExams(exams, standard);
+  const matchedExam = exams.find(e => examMatchesStandard(e, standard) && e.exam_code.toUpperCase() === examCode.trim().toUpperCase()) ?? null;
 
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,6 +50,8 @@ export const JoinExamPage: React.FC = () => {
       setError('An active internet connection is required to start the examination.');
       return;
     }
+    if (!standard) { setError('Select your standard first.'); return; }
+    if (!matchedExam) { setError('Select a published test or enter a valid exam code for your standard.'); return; }
     if (!examCode.trim()) {
       setError('Please enter an examination code.');
       return;
@@ -81,8 +77,8 @@ export const JoinExamPage: React.FC = () => {
     <div style={{ maxWidth: 780, margin: '0 auto' }}>
       <div className="page-header">
         <div>
-          <h1>Examination Pre-Check &amp; Join</h1>
-          <p className="page-subtitle">Complete system pre-checks and acknowledge examination rules before starting.</p>
+          <h1>Choose your test</h1>
+          <p className="page-subtitle">Select your standard, choose an available test, and read its instructions.</p>
         </div>
       </div>
 
@@ -91,6 +87,20 @@ export const JoinExamPage: React.FC = () => {
           <AlertCircle size={18} /> <span>{error}</span>
         </div>
       )}
+
+      <section className="card" style={{marginBottom:'1rem'}}>
+        <h2>1. Select standard</h2>
+        <StandardSelect id="join-standard" value={standard} onChange={v=>{setStandard(v); if (standard) setExamCode(''); setAcceptedRules(false); setError(null);}} />
+        {standard && <div style={{marginTop:'1rem'}}>
+          <h2>2. Select a test</h2>
+          {loadingExams ? <p>Loading tests...</p> : available.length===0 ? <p className="muted-copy">No published tests for this standard yet.</p> : <div className="standard-test-list">
+            {available.map(exam=><button key={exam.id} type="button" className={'test-choice '+(examCode.toUpperCase()===exam.exam_code.toUpperCase()?'selected':'')} onClick={()=>{setExamCode(exam.exam_code);setAcceptedRules(false);setError(null);}}>
+              <span><strong>{exam.title}</strong><small>{exam.subject} · {exam.duration_minutes} min · {exam.total_marks} marks</small></span>
+              <span className={'badge '+(examAvailability(exam)==='open'?'badge-success':'badge-muted')}>{examAvailability(exam)}</span>
+            </button>)}
+          </div>}
+        </div>}
+      </section>
 
       {/* System Pre-Check Panel */}
       <div className="card" style={{ marginBottom: '1rem' }}>
@@ -122,12 +132,13 @@ export const JoinExamPage: React.FC = () => {
             id="exam-code-input"
             type="text"
             className="form-control"
+            disabled={!standard}
             value={examCode}
-            onChange={(e) => setExamCode(e.target.value.toUpperCase())}
+            onChange={(e) => {setExamCode(e.target.value.toUpperCase());setAcceptedRules(false);}}
             placeholder="e.g., SSC-GEOM-40"
             required
           />
-          <span className="form-hint">Enter the code provided by your examiner.</span>
+          <span className="form-hint">Or enter the exam code provided by your examiner for the selected standard.</span>
         </div>
 
         {matchedExam && (
@@ -189,7 +200,7 @@ export const JoinExamPage: React.FC = () => {
           </span>
         </label>
 
-        <button type="submit" className="btn btn-primary" disabled={starting || !isOnline}>
+        <button type="submit" className="btn btn-primary" disabled={starting || !isOnline || !standard || !matchedExam || !acceptedRules}>
           <BookOpen size={16} /> {starting ? 'Starting Examination...' : 'Start / Resume Examination'}
         </button>
       </form>

@@ -10,6 +10,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { WrittenAnswer } from '@/components/WrittenAnswer';
 import { GeometryWorkspace } from '@/components/GeometryWorkspace';
 import { MathText } from '@/components/MathText';
 import { useAuth } from '@/context/AuthContext';
@@ -339,8 +340,8 @@ export const ActiveExamPage: React.FC = () => {
             </span>
           </div>
 
-          <h2 style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>{currentQuestion.title}</h2>
-          <div className="protected-prompt" style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>
+          <h2 className="exam-question-title">{currentQuestion.title}</h2>
+          <div className="protected-prompt question-prompt">
             <MathText text={currentQuestion.prompt} />
           </div>
           {currentQuestion.description && (
@@ -357,7 +358,7 @@ export const ActiveExamPage: React.FC = () => {
                 border: '1px solid var(--border-color)',
                 borderRadius: 'var(--radius-md)',
                 background: '#ffffff',
-                maxWidth: 320,
+                maxWidth: 'min(100%, 320px)',
               }}
               src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(currentQuestion.diagram_svg)}`}
             />
@@ -373,6 +374,7 @@ export const ActiveExamPage: React.FC = () => {
 
           {/* Answer Inputs by Question Kind */}
           <div style={{ marginTop: '1rem', marginBottom: '1.25rem' }}>
+            {['mcq','true_false','multiple_mcq'].includes(currentQuestion.kind) && <p className="answer-hint">{currentQuestion.kind==='multiple_mcq'?'Select all answers that apply.':'Choose one answer.'}</p>}
             {currentQuestion.kind === 'fill_blank' && (
               <div className="form-group" style={{ maxWidth: 420 }}>
                 <label htmlFor="blank-answer" className="form-label">Fill in the Blank</label>
@@ -406,7 +408,7 @@ export const ActiveExamPage: React.FC = () => {
                         gap: '0.65rem',
                         padding: '0.7rem 0.9rem',
                         border: `1px solid ${checked ? 'var(--navy-700)' : 'var(--border-color)'}`,
-                        background: checked ? 'var(--navy-50)' : '#ffffff',
+                        background: checked ? 'var(--navy-50)' : 'var(--bg-surface)',
                         borderRadius: 'var(--radius-md)',
                         cursor: 'pointer',
                       }}
@@ -445,7 +447,7 @@ export const ActiveExamPage: React.FC = () => {
                         gap: '0.65rem',
                         padding: '0.7rem 0.9rem',
                         border: `1px solid ${checked ? 'var(--navy-700)' : 'var(--border-color)'}`,
-                        background: checked ? 'var(--navy-50)' : '#ffffff',
+                        background: checked ? 'var(--navy-50)' : 'var(--bg-surface)',
                         borderRadius: 'var(--radius-md)',
                         cursor: 'pointer',
                       }}
@@ -497,27 +499,15 @@ export const ActiveExamPage: React.FC = () => {
               currentQuestion.kind === 'long_answer' ||
               currentQuestion.kind === 'equation' ||
               currentQuestion.kind === 'proof' ||
+              currentQuestion.kind === 'theorem' ||
               currentQuestion.kind === 'diagram' ||
               currentQuestion.kind === 'image') && (
-              <div className="form-group">
-                <label htmlFor="descriptive-answer" className="form-label">
-                  Your Answer / Mathematical Proof
-                </label>
-                <textarea
-                  id="descriptive-answer"
-                  rows={currentQuestion.kind === 'long_answer' || currentQuestion.kind === 'proof' ? 7 : 4}
-                  className="form-control"
-                  value={currentResp?.response?.text ?? ''}
-                  onChange={(e) => {
-                    const text = e.target.value;
-                    void persistResponse(currentQuestion.id, {
-                      is_answered: text.trim().length > 0,
-                      response: { ...currentResp?.response, text },
-                    });
-                  }}
-                  placeholder="Write your step-by-step solution here..."
-                />
-              </div>
+              <WrittenAnswer key={currentQuestion.id} kind={currentQuestion.kind} value={currentResp?.response?.text ?? ''} onChange={text=>{
+                void persistResponse(currentQuestion.id, {
+                  is_answered: text.trim().length > 0,
+                  response: {...currentResp?.response, text},
+                });
+              }} />
             )}
 
             {currentQuestion.kind === 'construction' && (

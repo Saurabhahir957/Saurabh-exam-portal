@@ -1,3 +1,4 @@
+import { AdminStandardSelect } from '@/components/StandardPicker';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getDataService } from '@/services/dataService';
@@ -153,8 +154,9 @@ export const ExamEditorPage: React.FC = () => {
             <input id="ex-board" className="form-control" value={board} onChange={(e) => setBoard(e.target.value)} required />
           </div>
           <div className="form-group">
-            <label htmlFor="ex-class" className="form-label">Class Level</label>
-            <input id="ex-class" className="form-control" value={classLevel} onChange={(e) => setClassLevel(e.target.value)} required />
+            <label htmlFor="ex-class" className="form-label">Publish to Standard</label>
+            <AdminStandardSelect id="ex-class" value={classLevel} onChange={setClassLevel} />
+            <small className="form-hint">Students find this test under the selected standard.</small>
           </div>
         </div>
 

@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom';
 import { BookOpen, Clock, Compass, FileCheck2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
+import { StandardSelect } from '@/components/StandardPicker';
+import { browseExams, examAvailability, standardLabel } from '@/utils/standards';
 import type { Attempt, Exam, ExamResult } from '@/types/domain';
 
 export const StudentDashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const [standard, setStandard] = useState('');
   const [exams, setExams] = useState<Exam[]>([]);
   const [attempts, setAttempts] = useState<Array<{ attempt: Attempt; exam: Exam; result?: ExamResult }>>([]);
   const [loading, setLoading] = useState(true);
@@ -33,6 +36,7 @@ export const StudentDashboardPage: React.FC = () => {
     };
   }, []);
 
+  const availableExams = browseExams(exams, standard);
   if (loading) return <div className="card">Loading student dashboard...</div>;
 
   return (
@@ -46,7 +50,7 @@ export const StudentDashboardPage: React.FC = () => {
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <Link to="/student/join" className="btn btn-primary">
-            <BookOpen size={16} /> Join with Exam Code
+            <BookOpen size={16} /> Browse / Join Test
           </Link>
           <Link to="/student/geometry" className="btn btn-secondary">
             <Compass size={16} /> Geometry Workspace
@@ -59,7 +63,7 @@ export const StudentDashboardPage: React.FC = () => {
       <div className="stats-grid">
         <div className="stat-card">
           <div className="stat-label">Available Exams</div>
-          <div className="stat-value">{exams.length}</div>
+          <div className="stat-value">{standard ? availableExams.length : '—'}</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">My Attempts</div>
@@ -81,14 +85,18 @@ export const StudentDashboardPage: React.FC = () => {
 
       <div className="card" style={{ marginBottom: '1.25rem' }}>
         <div className="card-header">
-          <h2 style={{ margin: 0 }}>Published Examinations</h2>
+          <h2 style={{ margin: 0 }}>Find your tests</h2>
           <Link to="/student/join" className="btn btn-secondary btn-sm">Enter Exam Code</Link>
         </div>
-        {exams.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', margin: 0 }}>No examinations are currently published.</p>
+        <div className="form-group standard-filter">
+          <label className="form-label" htmlFor="dashboard-standard">Select your standard first</label>
+          <StandardSelect id="dashboard-standard" value={standard} onChange={setStandard} />
+        </div>
+        {!standard ? <p className="muted-copy">Choose your class to see its published tests.</p> : availableExams.length === 0 ? (
+          <p style={{ color: 'var(--text-muted)', margin: 0 }}>No examinations have been published for this standard.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {exams.map((exam) => (
+            {availableExams.map((exam) => (
               <div
                 key={exam.id}
                 style={{
@@ -105,7 +113,8 @@ export const StudentDashboardPage: React.FC = () => {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <strong>{exam.title}</strong>
-                    <span className="badge badge-navy">{exam.exam_code}</span>
+                    <span className="badge badge-navy">{standardLabel(standard)}</span>
+                    <span className={'badge '+(examAvailability(exam)==='open'?'badge-success':'badge-muted')}>{examAvailability(exam)}</span>
                   </div>
                   <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
                     {exam.board} • {exam.class_level} • {exam.subject}
@@ -116,8 +125,8 @@ export const StudentDashboardPage: React.FC = () => {
                     <span>Passing: {exam.passing_marks}</span>
                   </div>
                 </div>
-                <Link to={`/student/join?code=${encodeURIComponent(exam.exam_code)}`} className="btn btn-primary btn-sm">
-                  View Instructions &amp; Start
+                <Link to={`/student/join?standard=${standard}&code=${encodeURIComponent(exam.exam_code)}`} className="btn btn-primary btn-sm">
+                  View Test
                 </Link>
               </div>
             ))}

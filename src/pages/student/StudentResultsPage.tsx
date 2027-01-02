@@ -1,207 +1,134 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, Download, FileText } from 'lucide-react';
 import { MathText } from '@/components/MathText';
+import { PrintPreview, QuestionPaper } from '@/components/PrintPreview';
 import { getDataService } from '@/services/dataService';
-import { generateResultPdf } from '@/services/pdfService';
-import type { ExamResult, Question, StudentResponse } from '@/types/domain';
+import { canDownloadStudentPaper, responseText } from '@/utils/standards';
+import type { Exam, ExamResult, Question, StudentResponse, ConstructionSubmission } from '@/types/domain';
 
-export const StudentResultsPage: React.FC = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const selectedAttempt = searchParams.get('attempt');
+interface ResultDetail {
+  result:ExamResult;exam:Exam;questions:Question[];responses:StudentResponse[];constructions:ConstructionSubmission[];
+}
 
-  const [results, setResults] = useState<ExamResult[]>([]);
-  const [detail, setDetail] = useState<{
-    result: ExamResult;
-    questions: Question[];
-    responses: StudentResponse[];
-  } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    const refreshResults = async () => {
-      try {
-        const list = await getDataService().listStudentResults();
-        if (active) setResults(list);
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : 'Failed to load results');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    void refreshResults();
-    const timer = window.setInterval(refreshResults, 20000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!selectedAttempt) {
-      setDetail(null);
-      return;
-    }
-    let active = true;
-    (async () => {
-      try {
-        const d = await getDataService().getResultDetail(selectedAttempt);
-        if (active && d) setDetail({ result: d.result, questions: d.questions, responses: d.responses });
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : 'Unable to open result details');
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [selectedAttempt]);
-
-  if (loading) return <div className="card">Loading results...</div>;
-
-  return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Examination Results</h1>
-          <p className="page-subtitle">View evaluation status, published scores, question-wise breakdown and PDF reports. Status updates automatically.</p>
-        </div>
-      </div>
-
-      {error && <div className="alert alert-danger">{error}</div>}
-
-      <div className="card" style={{ marginBottom: '1.25rem' }}>
-        {results.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', margin: 0 }}>No examination results available yet.</p>
-        ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Examination</th>
-                  <th>Status</th>
-                  <th>Marks</th>
-                  <th>Percentage</th>
-                  <th>Outcome</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((r) => (
-                  <tr key={r.attempt_id}>
-                    <td>{r.exam_title ?? r.exam_id}</td>
-                    <td>
-                      <span className={`badge ${r.evaluation_status === 'published' ? 'badge-success' : 'badge-warning'}`}>
-                        {r.evaluation_status.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td>
-                      {r.evaluation_status === 'published' ? `${r.marks} / ${r.total_marks}` : 'Pending'}
-                    </td>
-                    <td>{r.evaluation_status === 'published' ? `${r.percentage}%` : '-'}</td>
-                    <td>
-                      {r.evaluation_status === 'published' ? (
-                        <span className={`badge ${r.passed ? 'badge-success' : 'badge-danger'}`}>
-                          {r.passed ? 'PASS' : 'NEEDS IMPROVEMENT'}
-                        </span>
-                      ) : (
-                        '-'
-                      )}
-                    </td>
-                    <td>
-                      {r.evaluation_status === 'published' ? (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => setSearchParams({ attempt: r.attempt_id })}
-                        >
-                          View Details
-                        </button>
-                      ) : (
-                        <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Awaiting Publication</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {detail && (
-        <div className="card">
-          <div className="card-header">
-            <div>
-              <h2 style={{ margin: 0 }}>{detail.result.exam_title}</h2>
-              <span style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                Score: {detail.result.marks} / {detail.result.total_marks} ({detail.result.percentage}%)
-              </span>
-            </div>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => generateResultPdf(detail.result, detail.questions, detail.responses)}
-            >
-              <Download size={14} /> Download PDF Report
-            </button>
-          </div>
-
-          {detail.result.admin_feedback && (
-            <div className="alert alert-info">
-              <strong>Examiner Feedback:</strong> {detail.result.admin_feedback}
-            </div>
-          )}
-
-          <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={async () => {
-                const reason = window.prompt('Enter reason for rechecking / re-evaluation:');
-                if (!reason || !reason.trim()) return;
-                await getDataService().submitRecheckingRequest(detail.result.attempt_id, reason.trim());
-                window.alert('Rechecking request submitted to faculty.');
-              }}
-            >
-              Request Rechecking
-            </button>
-          </div>
-
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Question</th>
-                  <th>Awarded</th>
-                  <th>Examiner Comment</th>
-                </tr>
-              </thead>
-              <tbody>
-                {detail.questions.map((q, idx) => {
-                  const resp = detail.responses.find((r) => r.question_id === q.id);
-                  const awarded = resp?.awarded_marks ?? resp?.manual_marks ?? resp?.auto_marks ?? 0;
-                  return (
-                    <tr key={q.id}>
-                      <td>{idx + 1}</td>
-                      <td>
-                        <strong>{q.title}</strong>
-                        <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                          <MathText text={q.prompt} />
-                        </div>
-                      </td>
-                      <td><strong>{awarded}</strong> / {q.marks}</td>
-                      <td>{resp?.evaluator_comment || '-'}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+const ResultReport:React.FC<{detail:ResultDetail}>=({detail})=>{
+  const {result:r,exam,questions,responses,constructions}=detail;
+  const byId=new Map(responses.map(response=>[response.question_id,response]));
+  return <article className="result-report paper-sheet">
+    <header className="report-heading">
+      <div><p>SAURABH EXAM PORTAL</p><h1>Examination result</h1><h2>{exam.title}</h2><span>{exam.board} · {exam.class_level} · {exam.subject}</span></div>
+      <span className={'badge '+(r.passed?'badge-success':'badge-warning')}>{r.passed?'PASSED':'NEEDS IMPROVEMENT'}</span>
+    </header>
+    <div className="report-identity">
+      <div><small>Student name</small><strong>{r.student_name||'Student'}</strong></div>
+      <div><small>Roll / seat number</small><strong>{r.roll_number||'Not assigned'}</strong></div>
+      <div><small>Published on</small><strong>{r.published_at?new Date(r.published_at).toLocaleDateString():'—'}</strong></div>
+      <div><small>Time taken</small><strong>{Math.floor(r.time_taken_seconds/60)}m {r.time_taken_seconds%60}s</strong></div>
     </div>
-  );
+    <div className="report-score-grid">
+      <div className="report-score"><small>Total score</small><strong>{r.marks} <span>/ {r.total_marks}</span></strong><div className="score-track" role="progressbar" aria-label="Score percentage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.max(0,r.percentage))}><span style={{width:Math.min(100,Math.max(0,r.percentage))+'%'}}/></div></div>
+      <div className="report-metric"><small>Percentage</small><strong>{r.percentage}%</strong></div>
+      <div className="report-metric"><small>Passing marks</small><strong>{exam.passing_marks}</strong></div>
+      {r.grade&&<div className="report-metric"><small>Grade</small><strong>{r.grade}</strong></div>}
+    </div>
+    <div className="report-counts">
+      <div><span>Correct</span><strong>{r.correct_count}</strong></div>
+      <div><span>Incorrect</span><strong>{r.incorrect_count}</strong></div>
+      <div><span>Unanswered</span><strong>{r.unanswered_count}</strong></div>
+    </div>
+    {r.admin_feedback&&<section className="report-feedback"><h3>Examiner feedback</h3><p>{r.admin_feedback}</p></section>}
+    <h2 className="report-section-heading">Question-wise performance</h2>
+    {questions.length===0?<p>No question-wise details are available.</p>:questions.map((q,i)=>{
+      const response=byId.get(q.id);
+      const awarded=response?.awarded_marks??response?.manual_marks??response?.auto_marks??0;
+      const construction=constructions.find(c=>c.question_id===q.id);
+      const label=!response?.is_answered&&!construction?'Unanswered':awarded>=q.marks?'Full marks':awarded>0?'Partial marks':'No marks';
+      return <section className="report-question" key={q.id}>
+        <div className="report-question-head"><strong>Q{i+1}. {q.title}</strong><span className={'badge '+(awarded>=q.marks?'badge-success':'badge-muted')}>{awarded} / {q.marks} · {label}</span></div>
+        <p className="paper-prose"><MathText text={q.prompt}/></p>
+        <div className="report-answer"><small>Your submitted answer</small><div className="paper-prose"><MathText text={construction?'Construction submitted':responseText(q,response)}/></div>
+          {construction?.preview_svg&&<img className="paper-diagram" alt="Your construction" src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(construction.preview_svg)}/>}
+          {construction?.uploaded_image_path&&<img className="paper-diagram" src={construction.uploaded_image_path} alt="Your uploaded construction"/>}
+        </div>
+        {response?.evaluator_comment&&<p className="report-comment"><strong>Feedback:</strong> {response.evaluator_comment}</p>}
+      </section>;
+    })}
+    <footer className="paper-footer">Private student result · {r.attempt_id}</footer>
+  </article>;
+};
+
+export const StudentResultsPage:React.FC=()=>{
+  const [searchParams,setSearchParams]=useSearchParams();
+  const selectedAttempt=searchParams.get('attempt');
+  const [results,setResults]=useState<ExamResult[]>([]);
+  const [detail,setDetail]=useState<ResultDetail|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [detailLoading,setDetailLoading]=useState(false);
+  const [error,setError]=useState('');
+  const [notice,setNotice]=useState('');
+  const [print,setPrint]=useState<'result'|'paper'|null>(null);
+  const [recheckBusy,setRecheckBusy]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    async function refresh(){
+      try{const list=await getDataService().listStudentResults();if(active)setResults(list);}
+      catch(err){if(active)setError(err instanceof Error?err.message:'Unable to load results.');}
+      finally{if(active)setLoading(false);}
+    }
+    void refresh();const timer=window.setInterval(refresh,20000);
+    return ()=>{active=false;window.clearInterval(timer);};
+  },[]);
+  const selectedStatus=results.find(r=>r.attempt_id===selectedAttempt)?.evaluation_status;
+  useEffect(()=>{
+    setDetail(null);setNotice('');setPrint(null);
+    if(!selectedAttempt)return;
+    if(selectedStatus&&selectedStatus!=='published'){setDetailLoading(false);return;}
+    let active=true;setDetailLoading(true);setError('');
+    getDataService().getResultDetail(selectedAttempt).then(d=>{
+      if(!active)return;
+      if(d?.result.evaluation_status==='published')setDetail(d);
+      else if(selectedStatus==='published')setError('Published report is unavailable. Please refresh.');
+    }).catch(err=>{if(active)setError(err instanceof Error?err.message:'Unable to open result.');})
+      .finally(()=>{if(active)setDetailLoading(false);});
+    return ()=>{active=false;};
+  },[selectedAttempt,selectedStatus]);
+  async function recheck(){
+    if(!detail)return;
+    const reason=window.prompt('Enter the reason for rechecking this result:');
+    if(!reason?.trim())return;
+    setRecheckBusy(true);setNotice('');setError('');
+    try{await getDataService().submitRecheckingRequest(detail.result.attempt_id,reason.trim());setNotice('Rechecking request submitted.');}
+    catch(err){setError(err instanceof Error?err.message:'Could not submit rechecking request.');}
+    finally{setRecheckBusy(false);}
+  }
+  if(loading)return <div className="card">Loading results…</div>;
+  return <div className="results-page">
+    {error&&<div className="alert alert-danger" role="alert">{error}</div>}
+    {notice&&<div className="alert alert-success" role="status">{notice}</div>}
+    {selectedAttempt?<>
+      <button className="btn btn-secondary btn-sm" type="button" onClick={()=>{setSearchParams({});setError('');}}><ArrowLeft size={14}/> All results</button>
+      {detailLoading?<div className="card" style={{marginTop:'1rem'}}>Loading your report…</div>:detail&&detail.result.attempt_id===selectedAttempt?<>
+        <div className="result-actions">
+          <button className="btn btn-primary" type="button" onClick={()=>setPrint('result')}><Download size={15}/> Result PDF</button>
+          {canDownloadStudentPaper(detail.exam,detail.result.evaluation_status)?<button type="button" className="btn btn-secondary" onClick={()=>setPrint('paper')}><FileText size={15}/> Question paper PDF</button>:<span className="muted-copy">Question paper PDF available after the examiner closes the test.</span>}
+          <button className="btn btn-secondary" disabled={recheckBusy} type="button" onClick={()=>void recheck()}>Request rechecking</button>
+        </div>
+        <ResultReport detail={detail}/>
+        {print&&<PrintPreview title={print==='result'?'Result report':'Question paper'} onClose={()=>setPrint(null)}>
+          {print==='result'?<ResultReport detail={detail}/>:<QuestionPaper exam={detail.exam} questions={detail.questions}/>}
+        </PrintPreview>}
+      </>:<div className="card" style={{marginTop:'1rem'}}>{selectedStatus&&selectedStatus!=='published'?'Your result is being evaluated. This page updates automatically.':'No published report found for this attempt.'}</div>}
+    </>:<>
+      <div className="page-header"><div><h1>My results</h1><p className="page-subtitle">Open a published result for your complete marksheet and answer review.</p></div></div>
+      {results.length===0?<div className="card">No examination results yet.</div>:<div className="result-list">
+        {results.map(r=><article key={r.attempt_id} className="card result-list-card">
+          <div className="result-list-top"><span className={'result-status-icon '+(r.evaluation_status==='published'?'published':'')}>{r.evaluation_status==='published'?<CheckCircle2 size={20}/>:<Clock size={20}/>}</span>
+            <div><h2>{r.exam_title||'Examination'}</h2><span className="muted-copy">{r.evaluation_status==='published'?'Published':'Awaiting evaluation / publication'}</span></div>
+          </div>
+          {r.evaluation_status==='published'?<><div className="result-list-score"><strong>{r.marks} / {r.total_marks}</strong><span>{r.percentage}%</span><span className={'badge '+(r.passed?'badge-success':'badge-warning')}>{r.passed?'Passed':'Needs improvement'}</span></div>
+            <button className="btn btn-primary" type="button" onClick={()=>setSearchParams({attempt:r.attempt_id})}>View complete result</button></>:<p className="muted-copy">Your score will appear when the result is published.</p>}
+        </article>)}
+      </div>}
+    </>}
+  </div>;
 };
