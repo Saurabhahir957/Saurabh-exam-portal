@@ -16,8 +16,10 @@ export const PrivacyPolicyPage: React.FC = () => (
       </p>
       <h3>2. Integrity Monitoring Transparency</h3>
       <p>
-        During active examinations, the portal logs reported prolonged page departures and network events
-        with timestamps. We never access webcams, microphones, local files, or background applications.
+        During active examinations, the portal records browser-reported page departures, fullscreen and focus changes,
+        possible reduced-window layouts, orientation changes, blocked shortcut reports, and gaps in server heartbeats.
+        These signals can have innocent causes and are not proof of cheating. We never access webcams, microphones,
+        clipboard contents, screenshots, local files, or other applications. Monitoring stops when the attempt ends.
       </p>
       <h3>3. Data Access &amp; Security</h3>
       <p>
@@ -43,7 +45,8 @@ export const TermsOfUsePage: React.FC = () => (
       <h3>2. Examination Timing</h3>
       <p>
         Examination timers are server-authoritative. Refreshing the browser does not reset remaining time. Answers are
-        automatically saved and submitted when time expires.
+        automatically saved and submitted when time expires. Where enabled and disclosed before the test, three prolonged page departures
+        or five seconds outside an activated desktop fullscreen session can submit an attempt. The server timer does not pause on interruptions.
       </p>
       <h3>3. Evaluation &amp; Re-evaluation</h3>
       <p>

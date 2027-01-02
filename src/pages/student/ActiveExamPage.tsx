@@ -10,6 +10,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { useExamGuard } from '@/hooks/useExamGuard';
 import { WrittenAnswer } from '@/components/WrittenAnswer';
 import { GeometryWorkspace } from '@/components/GeometryWorkspace';
 import { MathText } from '@/components/MathText';
@@ -40,13 +41,16 @@ export const ActiveExamPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [saveBanner, setSaveBanner] = useState<string>('All answers saved');
   const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
-  const [warningCount, setWarningCount] = useState(0);
-  const [integrityNotice, setIntegrityNotice] = useState<string | null>(null);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const pendingQueueRef = useRef<Array<{ questionId: string; patch: Partial<StudentResponse> }>>([]);
   const autoSubmittedRef = useRef(false);
+  const guard=useExamGuard(exam,attempt,()=>{
+    autoSubmittedRef.current=true;
+    navigate('/student/submitted/'+attemptId,{replace:true});
+    if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
+  });
 
   useEffect(() => {
     if (!attemptId) return;
@@ -62,7 +66,6 @@ export const ActiveExamPage: React.FC = () => {
         setExam(session.exam);
         setAttempt(session.attempt);
         setQuestions(session.questions);
-        setWarningCount(session.attempt.integrity_warnings_count);
 
         const map: Record<string, StudentResponse> = {};
         for (const r of session.responses) {
@@ -106,6 +109,7 @@ export const ActiveExamPage: React.FC = () => {
       try {
         await getDataService().submitAttempt(attemptId, isAuto);
         navigate(`/student/submitted/${attemptId}`, { replace: true });
+        if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Submission failed. Please retry.');
         autoSubmittedRef.current = false;
@@ -164,49 +168,6 @@ export const ActiveExamPage: React.FC = () => {
     };
   }, [attemptId, exam]);
 
-  // Only prolonged page departures count. Resize, focus and connectivity are not proof of cheating.
-  useEffect(() => {
-    if (!attemptId || !exam || attempt?.status !== 'in_progress') return;
-    let hiddenAt: number | null = null;
-    let active = true;
-    const reportDeparture = async (duration: number) => {
-      try {
-        const count = await getDataService().logIntegrityEvent(attemptId, exam.id, 'visibility_hidden', { duration_ms: duration });
-        if (!active) return;
-        setWarningCount(count);
-        if (duration < 5000) return;
-        setIntegrityNotice(exam.auto_submit_on_violation
-          ? `Page departure recorded (${count}/3). Three prolonged departures trigger automatic submission under the exam rules.`
-          : 'Page departure recorded for faculty review.');
-        if (count >= 3 && exam.auto_submit_on_violation && !autoSubmittedRef.current) {
-          autoSubmittedRef.current = true;
-          await handleFinalizeSubmission(true);
-        }
-      } catch {
-        if (active) setIntegrityNotice('Integrity event could not sync. Your answers remain subject to the server deadline.');
-      }
-    };
-    const onVisibilityChange = () => {
-      if (document.hidden) hiddenAt = Date.now();
-      else if (hiddenAt !== null) {
-        const duration = Date.now() - hiddenAt;
-        hiddenAt = null;
-        void reportDeparture(duration);
-      }
-    };
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => {
-      active = false;
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('beforeunload', onBeforeUnload);
-    };
-  }, [attemptId, exam, attempt?.status, handleFinalizeSubmission]);
-
   const currentQuestion = questions[currentIndex];
 
   const persistResponse = async (questionId: string, patch: Partial<StudentResponse>) => {
@@ -239,18 +200,6 @@ export const ActiveExamPage: React.FC = () => {
     }
   };
 
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // Browser may block fullscreen without gesture or in headless mode
-    }
-  };
-
   const summaryCounts = useMemo(() => {
     let answered = 0;
     let review = 0;
@@ -271,7 +220,7 @@ export const ActiveExamPage: React.FC = () => {
   const currentValue = currentResp?.response?.value;
 
   return (
-    <div>
+    <div className="strict-exam">
       {/* Sticky Exam Header Bar */}
       <div
         className="card"
@@ -306,9 +255,8 @@ export const ActiveExamPage: React.FC = () => {
             {saveBanner}
           </span>
 
-          <button type="button" className="btn btn-secondary btn-sm" onClick={toggleFullscreen}>
-            <Maximize2 size={13} /> Fullscreen
-          </button>
+          <span className="badge" style={{background:'rgba(255,255,255,.16)',color:'white'}}>{guard.mobile?'Phone mode':'Computer mode'} · {guard.heartbeat==='online'?'Server connected':guard.heartbeat==='retrying'?'Sync retrying':'Connecting'}</span>
+          {guard.fullscreenSupported&&(!guard.fullscreen?<button type="button" className="btn btn-secondary btn-sm" onClick={()=>void guard.requestFullscreen()}><Maximize2 size={13}/> Enter fullscreen</button>:<span className="badge" style={{background:'rgba(22,163,74,.25)',color:'white'}}>Fullscreen active</span>)}
 
           <div className={`timer-pill ${remainingSec <= 300 ? 'urgent' : ''}`} aria-live="polite">
             Time Left: {formatSeconds(remainingSec)}
@@ -316,15 +264,28 @@ export const ActiveExamPage: React.FC = () => {
         </div>
       </div>
 
-      {integrityNotice && (
+      {guard.notice && (
         <div className="alert alert-warning" role="alert">
           <AlertTriangle size={18} />
           <span>
-            {integrityNotice} Integrity events are logged for fair faculty review.
+            {guard.notice} Integrity events are logged for fair faculty review.
           </span>
         </div>
       )}
 
+      {guard.narrow&&<div className="alert alert-warning">Use the full browser window. A reduced window is a review signal only.</div>}
+      {guard.landscape&&<div className="alert alert-info">Portrait is recommended on phones. Rotate back if you can.</div>}
+      {guard.armed&&!guard.fullscreen&&!guard.background&&exam.auto_submit_on_violation&&<div className="exam-guard-overlay" role="alertdialog" aria-modal="true" aria-label="Return to fullscreen">
+        <div className="exam-guard-card">
+          <AlertTriangle size={32}/>
+          <h2>Return to fullscreen</h2>
+          {exam.auto_submit_on_violation?<p>The exam will be submitted if fullscreen remains exited after the server's five-second grace period.</p>:<p>Fullscreen has been exited. Re-enter to continue. Automatic integrity submission is disabled for this test.</p>}
+          {exam.auto_submit_on_violation&&<div className="guard-countdown">{guard.graceMs===null?'Waiting for server':Math.ceil(guard.graceMs/1000)+'s'}</div>}
+          <button type="button" className="btn btn-primary" onClick={()=>void guard.requestFullscreen()}>Return to fullscreen</button>
+          <p className="muted-copy">The examination timer keeps running. The event is recorded for review.</p>
+        </div>
+      </div>}
+      {guard.focusAway&&!guard.background&&!guard.mobile&&<div className="exam-guard-overlay" role="alert"><div className="exam-guard-card"><h2>Return to the exam window</h2><p>Click the exam window to continue. Your server timer is still running.</p></div></div>}
       <div className="exam-layout">
         {/* Question Panel */}
         <div className="card">
@@ -599,7 +560,7 @@ export const ActiveExamPage: React.FC = () => {
             <span>Answered: <strong>{summaryCounts.answered}</strong></span>
             <span>Unanswered: <strong>{summaryCounts.unanswered}</strong></span>
             <span>Marked for Review: <strong>{summaryCounts.review}</strong></span>
-            <span>Integrity Events: <strong>{warningCount}</strong></span>
+            <span>Prolonged departures: <strong>{guard.warningCount}</strong></span>
           </div>
 
           <div className="palette-grid" style={{ marginBottom: '1rem' }}>

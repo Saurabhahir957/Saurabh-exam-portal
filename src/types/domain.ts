@@ -226,7 +226,10 @@ export type IntegrityEventType =
   | 'session_conflict'
   | 'network_disconnect'
   | 'network_reconnect'
-  | 'mandatory_auto_submit';
+  | 'mandatory_auto_submit'
+  | 'heartbeat_gap'
+  | 'orientation_change'
+  | 'restricted_shortcut';
 
 export interface IntegrityEvent {
   id: string;

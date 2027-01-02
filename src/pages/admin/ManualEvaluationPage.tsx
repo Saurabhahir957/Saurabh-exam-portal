@@ -105,14 +105,19 @@ export const ManualEvaluationPage: React.FC = () => {
 
       {/* Integrity Events Summary */}
       <div className="card" style={{ marginBottom: '1rem' }}>
-        <h3>Integrity Event Log ({integrityEvents.length})</h3>
+        <h3>Integrity Review Log ({integrityEvents.length})</h3>
+        <p className="muted-copy">Browser reports and connection gaps are review indicators, not proof of misconduct. Review circumstances before making any academic decision.</p>
         {integrityEvents.length === 0 ? (
           <p style={{ color: 'var(--text-muted)', margin: 0 }}>No integrity warnings or visibility events recorded.</p>
         ) : (
           <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.86rem' }}>
             {integrityEvents.map((ev) => (
               <li key={ev.id}>
-                <strong>{ev.event_type}</strong> — {new Date(ev.created_at).toLocaleString()}
+                <strong>{ev.event_type.replaceAll('_',' ')}</strong> — {new Date(ev.created_at).toLocaleString()}
+                {Boolean(ev.duration_ms)&&<span> · {Math.round((ev.duration_ms??0)/100)/10}s</span>}
+                {ev.confidence&&<span> · {ev.confidence} confidence</span>}
+                {ev.details?.counted===true&&<span> · counted departure</span>}
+                {typeof ev.details?.reason==='string'&&<div>{ev.details.reason}</div>}
               </li>
             ))}
           </ul>

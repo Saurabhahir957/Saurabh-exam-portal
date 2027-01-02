@@ -214,7 +214,7 @@ export const ExamEditorPage: React.FC = () => {
           <label><input type="checkbox" checked={randomizeQuestions} onChange={(e) => setRandomizeQuestions(e.target.checked)} /> Randomize Question Order per Attempt</label>
           <label><input type="checkbox" checked={randomizeOptions} onChange={(e) => setRandomizeOptions(e.target.checked)} /> Randomize MCQ Option Order per Attempt</label>
           <label><input type="checkbox" checked={autoSubmit} disabled /> Automatically Submit When Timer Expires</label>
-          <label><input type="checkbox" checked={autoSubmitOnViolation} onChange={(e) => setAutoSubmitOnViolation(e.target.checked)} /> Auto-submit after three sustained page departures (not proof of cheating)</label>
+          <label><input type="checkbox" checked={autoSubmitOnViolation} onChange={(e) => setAutoSubmitOnViolation(e.target.checked)} /> Auto-submit after three prolonged page departures or a five-second desktop fullscreen exit (reported signals, not proof of cheating)</label>
         </div>
 
         <div className="form-group">

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, BookOpen, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
+import { enterDesktopFullscreen } from '@/utils/examGuard';
 import { StandardSelect } from '@/components/StandardPicker';
 import { STANDARDS, browseExams, examMatchesStandard, examAvailability } from '@/utils/standards';
 import type { Exam } from '@/types/domain';
@@ -61,10 +62,14 @@ export const JoinExamPage: React.FC = () => {
       return;
     }
     setStarting(true);
+    const wasFullscreen=Boolean(document.fullscreenElement);
+    // This must run during the user's Start button gesture.
+    await enterDesktopFullscreen();
     try {
       const session = await getDataService().joinExamByCode(examCode.trim());
       navigate(`/student/exam/${session.attempt.id}`);
     } catch (err) {
+      if(!wasFullscreen&&document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
       setError(err instanceof Error ? err.message : 'Unable to start examination');
     } finally {
       setStarting(false);
@@ -179,11 +184,13 @@ export const JoinExamPage: React.FC = () => {
         <div className="alert alert-info">
           <ShieldCheck size={18} />
           <div style={{ fontSize: '0.86rem' }}>
-            <strong>Integrity Monitoring &amp; Mandatory Auto-Submission Policy:</strong>
+            <strong>Computer &amp; phone strict examination mode</strong>
             <ul style={{ margin: '0.35rem 0 0 1.1rem', padding: 0 }}>
-              <li>The portal records prolonged page departures. Resize, rotation, fullscreen exit and network interruptions are not counted as cheating.</li>
-              <li>If enabled for this exam, three reported page departures of at least five seconds cause server-side automatic submission. These reports are not proof of cheating.</li>
-              <li>No hidden camera, microphone, or personal file access is used. Faculty can review reported events. The server deadline is enforced even if you close the page.</li>
+              <li>Supported desktop browsers request fullscreen when you start. If automatic integrity submission is enabled, leaving fullscreen while the exam window remains visible and focused for five seconds after successful fullscreen activation submits the attempt.</li>
+              <li>Prolonged page departures are recorded, including phone background interruptions where the browser reports them. Three departures of five seconds or more trigger automatic submission if enabled.</li>
+              <li>Focus loss, reduced window size, rotation, restricted shortcuts and heartbeat gaps are review signals, not proof of cheating. Clipboard, context-menu and supported inspection shortcuts are restricted during the test.</li>
+              <li>A phone browser cannot lock other apps, screenshots, screen lock, or OS shortcuts. Portrait and foreground use are recommended. The exam timer continues during interruptions.</li>
+              <li>No camera, microphone, other-app contents, or personal files are monitored.</li>
             </ul>
           </div>
         </div>

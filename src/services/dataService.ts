@@ -36,6 +36,13 @@ export interface AuthSession {
   user: Profile;
 }
 
+export type ExamFullscreenState = 'active' | 'inactive' | 'unavailable';
+export interface ExamMonitorResult {
+  status: Attempt['status'];
+  warning_count: number;
+  fullscreen_grace_ms: number | null;
+}
+
 export interface JoinExamPayload {
   exam: Exam;
   attempt: Attempt;
@@ -92,6 +99,8 @@ export interface IDataService {
   getConstruction(attemptId: string, questionId: string): Promise<ConstructionSubmission | null>;
   logIntegrityEvent(attemptId: string, examId: string, eventType: IntegrityEventType, details?: Record<string, unknown>): Promise<number>;
   submitAttempt(attemptId: string, autoSubmitted?: boolean): Promise<ExamResult>;
+
+  monitorExam(attemptId: string, visible: boolean, fullscreen: ExamFullscreenState): Promise<ExamMonitorResult>;
 
   // Results & History
   listStudentResults(): Promise<ExamResult[]>;
@@ -225,6 +234,7 @@ function shuffleIds(ids: string[]): string[] {
 }
 
 class LocalDevDataService implements IDataService {
+  private readonly examMonitor = new Map<string, {armed: boolean; exited: number | null; seen: number; visible: boolean}>();
   getMode(): 'local' | 'supabase' {
     return 'local';
   }
@@ -783,6 +793,29 @@ class LocalDevDataService implements IDataService {
     }
     this.writeDb(db);
     return attempt.integrity_warnings_count;
+  }
+
+  async monitorExam(attemptId: string, visible: boolean, fullscreen: ExamFullscreenState): Promise<ExamMonitorResult> {
+    const user=this.requireUser();
+    const db=this.readDb();
+    const attempt=db.attempts.find(a=>a.id===attemptId&&a.student_id===user.id);
+    if(!attempt)throw new Error('Unauthorized attempt');
+    if(attempt.status!=='in_progress')return {status:attempt.status,warning_count:attempt.integrity_warnings_count,fullscreen_grace_ms:null};
+    const exam=db.exams.find(e=>e.id===attempt.exam_id);
+    const now=Date.now();
+    const state=this.examMonitor.get(attemptId)??{armed:false,exited:null,seen:now,visible:true};
+    if(now-state.seen>=24000){state.exited=null;}
+    if(visible&&fullscreen==='active'){state.armed=true;state.exited=null;}
+    else if(!visible||fullscreen==='unavailable'){state.exited=null;}
+    else if(state.armed&&state.exited===null){state.exited=now;}
+    state.seen=now;state.visible=visible;this.examMonitor.set(attemptId,state);
+    attempt.last_heartbeat_at=new Date(now).toISOString();this.writeDb(db);
+    const grace=state.exited===null?null:Math.max(0,5000-(now-state.exited));
+    if(now>=Date.parse(attempt.server_deadline_at)||(grace===0&&exam?.auto_submit_on_violation)){
+      await this.submitAttempt(attemptId,true);
+      return {status:'auto_submitted',warning_count:attempt.integrity_warnings_count,fullscreen_grace_ms:null};
+    }
+    return {status:attempt.status,warning_count:attempt.integrity_warnings_count,fullscreen_grace_ms:grace};
   }
 
   async submitAttempt(attemptId: string, autoSubmitted = false): Promise<ExamResult> {
@@ -1719,6 +1752,14 @@ class SupabaseDataService implements IDataService {
     });
     if (error) throw new Error(error.message);
     return Number(data ?? 0);
+  }
+
+  async monitorExam(attemptId: string, visible: boolean, fullscreen: ExamFullscreenState): Promise<ExamMonitorResult> {
+    const {data,error}=await this.client().rpc('exam_monitor_tick',{
+      p_attempt_id:attemptId,p_visible:visible,p_fullscreen:fullscreen,
+    });
+    if(error)throw new Error(error.message);
+    return data as ExamMonitorResult;
   }
 
   async submitAttempt(attemptId: string, autoSubmitted = false): Promise<ExamResult> {

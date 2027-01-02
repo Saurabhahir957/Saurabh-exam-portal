@@ -762,3 +762,13 @@ h3 { font-size: 1.04rem; }
   .paper-sheet h1,.paper-sheet h2 {color:#0f294a;}
   .paper-sheet {print-color-adjust:exact; -webkit-print-color-adjust:exact;}
 }
+
+/* Strict exam controls are scoped to the active attempt; answer selection/caret
+   remain available for editing and accessibility, while clipboard is blocked. */
+.strict-exam .exam-layout, .strict-exam .protected-prompt { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.strict-exam .answer-writing, .strict-exam input, .strict-exam textarea, .strict-exam [contenteditable="true"] { user-select:text; -webkit-user-select:text; }
+.exam-guard-overlay {position:fixed;inset:0;z-index:900;background:rgba(9,26,50,.94);display:grid;place-items:center;padding:1rem;}
+.exam-guard-card {background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-color);border-radius:12px;padding:1.5rem;max-width:430px;text-align:center;box-shadow:var(--shadow-md);}
+.exam-guard-card>svg {color:#d97706;margin-bottom:.75rem;}
+.exam-guard-card .btn {margin:.8rem 0;}
+.guard-countdown {font-size:2.5rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--warning-text);}
