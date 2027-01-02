@@ -4,6 +4,7 @@ import { BookOpen, Compass, FileCheck2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { isAdminRole } from '@/types/domain';
+import { InstallAppButton } from '@/components/InstallAppButton';
 import { SubjectVisual } from '@/components/SubjectVisual';
 
 export const LandingPage: React.FC = () => {
@@ -41,6 +42,7 @@ export const LandingPage: React.FC = () => {
               </>
             )}
           </div>
+          <div style={{ marginTop: '1rem' }}><InstallAppButton /></div>
         </div>
         <SubjectVisual subject="portal" size="hero" />
       </section>

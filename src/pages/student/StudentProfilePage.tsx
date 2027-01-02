@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ParentContactSettings } from '@/components/ParentContactSettings';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
 
@@ -112,6 +113,7 @@ export const StudentProfilePage: React.FC = () => {
           {saving ? 'Saving...' : 'Save Changes'}
         </button>
       </form>
+      <ParentContactSettings />
     </div>
   );
 };

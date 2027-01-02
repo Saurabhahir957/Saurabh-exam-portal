@@ -181,3 +181,15 @@ input[type='checkbox'],input[type='radio'] {accent-color:#618ec5}
   .paper-sheet {--ink-link:#263c57;--reading-border:#bec7d2;--text-primary:#131a22;--text-secondary:#394655;--text-muted:#4e5865;--navy-100:#eaf1fa;--success-bg:#e3f6eb;--success-text:#125432;--warning-bg:#fff3cf;--warning-text:#704100;--danger-bg:#ffe8ec;--danger-text:#8d1833;--info-bg:#eaf2ff;--info-text:#194580}
   .notification-banner,.notification-trigger {display:none!important}
 }
+
+/* Install and ranking: large, labelled targets without changing the white/blue motion theme. */
+.install-app-wrap { align-self: flex-start; max-width: 100%; }
+.btn.install-app-button { min-height: 52px; min-width: 210px; padding: .85rem 1.2rem; font-size: 1.06rem; font-weight: 750; gap: .6rem; }
+.install-instructions { margin-top: .65rem; max-width: 480px; padding: .85rem; background: var(--info-bg); color: var(--info-text); border: 1px solid var(--info-border); border-radius: 8px; }
+.install-instructions p { margin: .4rem 0; }
+.leaderboard-table { border-collapse: collapse; width: 100%; color: var(--text-primary); }
+.leaderboard-table th, .leaderboard-table td { padding: .9rem .75rem; text-align: left; border-bottom: 1px solid var(--border-color); overflow-wrap: anywhere; }
+.leaderboard-table th { background: var(--reading-surface); }
+.leaderboard-table th:first-child,.leaderboard-table td:first-child { width: 5.5rem; }
+.btn:focus-visible,.sidebar-link:focus-visible,.nav-link-btn:focus-visible { outline: 3px solid var(--navy-600); outline-offset: 3px; }
+@media (max-width: 600px) { .btn.install-app-button { width: 100%; } .install-app-wrap { width: 100%; } .sidebar-link { min-height: 44px; } }
