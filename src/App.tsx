@@ -1,6 +1,8 @@
 import React from 'react';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
+import { GoogleOAuthFlow } from '@/components/GoogleOAuthFlow';
+import { currentGoogleFlow } from '@/services/googleOAuth';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { PreferencesProvider } from '@/context/PreferencesContext';
@@ -44,6 +46,8 @@ import { AdminSettingsPage } from '@/pages/admin/AdminSettingsPage';
 
 const AppRoutes: React.FC = () => {
   const { configError } = useAuth();
+  const [googleFlow,setGoogleFlow] = React.useState(currentGoogleFlow);
+  const finishGoogleFlow = React.useCallback(() => setGoogleFlow(null), []);
 
   if (configError) {
     return (
@@ -52,6 +56,8 @@ const AppRoutes: React.FC = () => {
       </Layout>
     );
   }
+
+  if (googleFlow) return <Layout hideSidebar><GoogleOAuthFlow phase={googleFlow} onDone={finishGoogleFlow}/></Layout>;
 
   return (
     <Routes>

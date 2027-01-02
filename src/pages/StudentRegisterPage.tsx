@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { registerSchema } from '@/validation/schemas';
 
 export const StudentRegisterPage: React.FC = () => {
-  const { registerStudent } = useAuth();
+  const { registerStudent, mode } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
@@ -61,6 +62,7 @@ export const StudentRegisterPage: React.FC = () => {
 
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
+        {mode==='supabase' && <GoogleSignInButton disabled={submitting}/>}
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">
             <label htmlFor="reg-name" className="form-label">Full Name</label>

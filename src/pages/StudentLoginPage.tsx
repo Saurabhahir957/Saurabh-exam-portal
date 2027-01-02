@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { getDataService } from '@/services/dataService';
 import { isAdminRole } from '@/types/domain';
 import { loginSchema } from '@/validation/schemas';
@@ -75,6 +76,7 @@ export const StudentLoginPage: React.FC = () => {
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         {info && <div className="alert alert-success" role="status">{info}</div>}
 
+        {mode==='supabase' && !resetMode && <GoogleSignInButton disabled={submitting}/>}
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">
             <label htmlFor="student-email" className="form-label">Email Address</label>
