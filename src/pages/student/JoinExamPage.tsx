@@ -6,6 +6,7 @@ import { getDataService } from '@/services/dataService';
 import { enterDesktopFullscreen } from '@/utils/examGuard';
 import { StandardSelect } from '@/components/StandardPicker';
 import { ExamStartCountdown } from '@/components/ExamStartCountdown';
+import { SubjectVisual } from '@/components/SubjectVisual';
 import { useExamClock } from '@/hooks/useExamClock';
 import { STANDARDS, browseExams, examMatchesStandard, examAvailability } from '@/utils/standards';
 import type { Exam } from '@/types/domain';
@@ -109,7 +110,7 @@ export const JoinExamPage: React.FC = () => {
           <h2>2. Select a test</h2>
           {loadingExams ? <p>Loading tests...</p> : available.length===0 ? <p className="muted-copy">No published tests for this standard yet.</p> : <div className="standard-test-list">
             {available.map(exam=><button key={exam.id} type="button" className={'test-choice '+(examCode.toUpperCase()===exam.exam_code.toUpperCase()?'selected':'')} onClick={()=>{setExamCode(exam.exam_code);setAcceptedRules(false);setError(null);}}>
-              <span style={{ minWidth: 0 }}><ExamStartCountdown exam={exam} now={now} /><strong>{exam.title}</strong><small>{exam.subject} · {exam.duration_minutes} min · {exam.total_marks} marks</small></span>
+              <span className="subject-exam-content"><SubjectVisual subject={exam.subject || exam.title} /><span className="subject-exam-text"><ExamStartCountdown exam={exam} now={now} /><strong>{exam.title}</strong><small>{exam.subject} · {exam.duration_minutes} min · {exam.total_marks} marks</small></span></span>
               <span className={'badge '+(examAvailability(exam, now)==='open'?'badge-success':'badge-muted')}>{examAvailability(exam, now)}</span>
             </button>)}
           </div>}
@@ -157,6 +158,7 @@ export const JoinExamPage: React.FC = () => {
 
         {matchedExam && (
           <div
+            className="exam-selected-preview"
             style={{
               background: 'var(--bg-muted)',
               border: '1px solid var(--border-color)',
@@ -165,8 +167,13 @@ export const JoinExamPage: React.FC = () => {
               marginBottom: '1rem',
             }}
           >
-            <ExamStartCountdown exam={matchedExam} now={now} />
-            <h2 style={{ marginBottom: '0.35rem' }}>{matchedExam.title}</h2>
+            <div className="subject-exam-content">
+              <SubjectVisual subject={matchedExam.subject || matchedExam.title} />
+              <div className="subject-exam-text">
+                <ExamStartCountdown exam={matchedExam} now={now} />
+                <h2 style={{ marginBottom: '0.35rem' }}>{matchedExam.title}</h2>
+              </div>
+            </div>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
               {matchedExam.description}
             </p>

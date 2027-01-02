@@ -1,0 +1,160 @@
+/* Quantum Orbit — deep midnight glass surfaces, violet illumination, lightweight 3D subjects. */
+:root {
+  --brand-ink:#141128;
+  --action:#6150ba;
+  --action-hover:#4b389e;
+  --ice:#b0a4f8;
+  --navy-950:#141128;
+  --navy-900:#28204e;
+  --navy-800:#49369c;
+  --navy-700:#5843a8;
+  --navy-600:#6651bd;
+  --navy-100:#e6e0fb;
+  --navy-50:#f3f0ff;
+  --bg-page:#efedf8;
+  --bg-surface:#fcfbff;
+  --bg-muted:#f5f2fd;
+  --border-color:#ddd8ec;
+  --border-strong:#b3a8d1;
+  --text-primary:#201b3a;
+  --text-secondary:#4e4768;
+  --text-muted:#625b7d;
+  --wallpaper-glow:#9580eb34;
+  --wallpaper-edge:#7460cd16;
+  --wallpaper-grid:#7969bc1b;
+  --orbit-card:linear-gradient(135deg,#ffffffed,#f5f2ffeb);
+  --orbit-border:#dfd7f3;
+  --orbit-shadow:0 9px 26px #39266d13;
+}
+[data-theme='dark'] {
+  --brand-ink:#101022;
+  --bg-page:#090c19;
+  --bg-surface:#17182c;
+  --bg-muted:#202039;
+  --border-color:#393550;
+  --border-strong:#6b608c;
+  --text-primary:#f2efff;
+  --text-secondary:#cec9e7;
+  --text-muted:#b0aace;
+  --navy-900:#e4dcff;
+  --navy-800:#d5cbfa;
+  --navy-700:#c4b5fd;
+  --navy-600:#a89af4;
+  --navy-100:#3b315f;
+  --navy-50:#292441;
+  --action:#6552c3;
+  --action-hover:#7864da;
+  --ice:#aa98ff;
+  --wallpaper-glow:#6247c33b;
+  --wallpaper-edge:#8f73e91e;
+  --wallpaper-grid:#9788dd12;
+  --orbit-card:linear-gradient(135deg,#202039f0,#14162deb);
+  --orbit-border:#9181d43d;
+  --orbit-shadow:0 11px 35px #03041270,inset 0 1px #bfb0ff17;
+}
+.app-shell:not(.exam-focus) .top-header {
+  background:linear-gradient(100deg,#111025f5,#1b1836f5);border-color:#a38deb34;box-shadow:0 5px 18px #05041740;backdrop-filter:blur(16px);
+}
+.app-shell:not(.exam-focus) .brand-badge {background:linear-gradient(145deg,#6a54cf,#29214f);border-color:#b4a5ff80;box-shadow:0 0 12px #a994fb44}
+.app-shell:not(.exam-focus) .sidebar {background:var(--orbit-card);backdrop-filter:blur(14px);border-right-color:var(--orbit-border)}
+.app-shell:not(.exam-focus) .card,.app-shell:not(.exam-focus) .stat-card {
+  background:var(--orbit-card);border-color:var(--orbit-border);border-radius:15px;box-shadow:var(--orbit-shadow);
+}
+.app-shell:not(.exam-focus) .stat-card {border-top:2px solid var(--ice)}
+.app-shell:not(.exam-focus) .sidebar-link.active {border-left-color:var(--ice);box-shadow:inset 0 1px 0 #ffffff15}
+.app-shell:not(.exam-focus) .btn-primary {background:linear-gradient(110deg,#6753c4,#5142a6);border-color:#9d8bea50;box-shadow:0 3px 13px #6553bc23}
+.app-shell:not(.exam-focus) .btn-primary:hover:not(:disabled) {background:linear-gradient(110deg,#7863d7,#5744b1);box-shadow:0 5px 18px #8b73e44a}
+.app-shell:not(.exam-focus) .live-wallpaper .wallpaper-lines {background-image:linear-gradient(var(--wallpaper-grid) 1px,transparent 1px),linear-gradient(90deg,var(--wallpaper-grid) 1px,transparent 1px);background-size:35px 35px;mask-image:linear-gradient(#0009,transparent)}
+.app-shell:not(.exam-focus) .landing-hero {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.48fr);gap:1.2rem;min-height:285px;padding:clamp(1.3rem,4vw,2.8rem);
+  background:radial-gradient(ellipse at 78% 48%,#43357d 0,transparent 48%),linear-gradient(118deg,#101027,#1c1838);
+  border-color:#9d86e967;box-shadow:0 12px 36px #18122c4d,inset 0 1px #c4b5fd32;
+}
+.app-shell:not(.exam-focus) .landing-hero::before {inset:0;transform:none;background-image:linear-gradient(#b2a1ff12 1px,transparent 1px),linear-gradient(90deg,#b2a1ff12 1px,transparent 1px);background-size:30px 30px;mask-image:linear-gradient(90deg,transparent,#000);animation:none}
+.app-shell:not(.exam-focus) .landing-hero::after {background:linear-gradient(90deg,#100f266a,transparent 70%)}
+.landing-hero .hero-kicker {color:#c1afff}
+.landing-hero .hero-description {color:#d8d1f5}
+.landing-hero .hero-copy {position:relative;z-index:1;min-width:0}
+.landing-hero .btn-secondary {background:#ffffff14;border-color:#b8aaf16e;color:#f5f1ff}
+.subject-exam-content {display:flex;align-items:center;gap:clamp(.55rem,2vw,1rem);min-width:0;flex:1}
+.subject-exam-text {display:block;flex:1;min-width:0;overflow-wrap:anywhere}
+.exam-preview-card,.test-choice,.exam-selected-preview {
+  background:var(--orbit-card);border:1px solid var(--orbit-border)!important;border-radius:13px!important;box-shadow:var(--orbit-shadow);position:relative;isolation:isolate;
+}
+.exam-preview-card,.test-choice {overflow:hidden}
+.exam-preview-card .subject-exam-content,.test-choice .subject-exam-content{position:relative;z-index:1}
+.test-choice.selected {border-color:var(--navy-600)!important;box-shadow:0 0 0 1px var(--navy-600),var(--orbit-shadow);background:var(--navy-50)}
+[data-theme='dark'] .exam-start-countdown {background:#632b4038;border-color:#ed90a957;color:#fbd3dc}
+[data-theme='dark'] .exam-start-countdown-value {color:#ffa0b0}
+.subject-visual {
+  --cube-size:48px;--cube-depth:24px;--sphere-size:64px;--orbit-size:76px;
+  --visual-glow:#997cff80;--visual-face:linear-gradient(145deg,#e7e1ffda,#9988f3a3 22%,#5847b5d6 52%,#261e5be8 88%);
+  display:inline-grid;place-items:center;position:relative;isolation:isolate;
+  flex:0 0 94px;width:94px;height:94px;min-width:0;perspective:560px;pointer-events:none;
+  border-radius:12px;background:radial-gradient(ellipse,#5945ac50,transparent 71%);
+}
+.subject-visual--hero {
+  --cube-size:122px;--cube-depth:61px;--sphere-size:142px;--orbit-size:170px;
+  flex:auto;width:100%;height:225px;background:transparent;perspective:850px;
+}
+.subject-stage {position:relative;display:grid;place-items:center;width:100%;height:100%;transform-style:preserve-3d}
+.subject-aura {display:block;position:absolute;inset:5%;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse,var(--visual-glow) 0,transparent 64%);filter:blur(13px);opacity:.55}
+.subject-cube {display:block;position:relative;width:var(--cube-size);height:var(--cube-size);transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(-31deg) rotateZ(8deg);animation:subject-cube-turn 13s linear infinite}
+.subject-visual--hero .subject-cube {animation-duration:17s}
+.subject-face {position:absolute;inset:0;display:grid;place-items:center;border:1px solid #e4dafea8;border-radius:5px;background:var(--visual-face);box-shadow:inset 0 0 10px #f2deff36,inset 0 1px #fefbffaa,0 0 3px #ab99ff7d;color:#fff;font:bold calc(var(--cube-size)*.34)/1 var(--font-sans);text-shadow:0 2px 3px #160e4eb9;backface-visibility:hidden}
+.subject-face-front {transform:translateZ(var(--cube-depth))}
+.subject-face-back {transform:rotateY(180deg) translateZ(var(--cube-depth))}
+.subject-face-left {transform:rotateY(-90deg) translateZ(var(--cube-depth))}
+.subject-face-right {transform:rotateY(90deg) translateZ(var(--cube-depth))}
+.subject-face-top {transform:rotateX(90deg) translateZ(var(--cube-depth))}
+.subject-face-bottom {transform:rotateX(-90deg) translateZ(var(--cube-depth))}
+.subject-visual[data-subject='portal'] .subject-face {background:linear-gradient(130deg,#faf6ffdb 0%,#b2a1fab8 19%,#7769cf 32%,#322367 59%,#a1a5f8 91%);box-shadow:inset 0 0 15px #e4dcff60,inset 0 1px #ffffff97,0 0 8px #9a84ff7d;color:#fff}
+.subject-visual[data-subject='mathematics'] {--visual-face:linear-gradient(145deg,#d8faffc9,#72bfe7b9 25%,#5961c8 57%,#232151ed);--visual-glow:#80c9ff80}
+.subject-visual[data-subject='chemistry'] {--visual-face:linear-gradient(145deg,#fce9ffcf,#ce88eab0 32%,#773e9f 66%,#341b58);--visual-glow:#e5a0ff75}
+.subject-visual[data-subject='biology'] {--visual-face:linear-gradient(145deg,#ddfff0d9,#65d5b6b0 31%,#277c70 65%,#143c40);--visual-glow:#70e7b580}
+.subject-visual[data-subject='history'] {--visual-face:linear-gradient(145deg,#fff1cfcf,#e2b763b0 31%,#916d42 66%,#493622);--visual-glow:#fcd18b75}
+.subject-visual[data-subject='computing'] {--visual-face:linear-gradient(145deg,#d1f5ffcf,#6ab8ecb0 31%,#2c719d 66%,#233a5c);--visual-glow:#77ccfc75}
+.subject-visual[data-subject='commerce'] {--visual-face:linear-gradient(145deg,#e7f6d7cf,#72c18cb0 31%,#39765d 66%,#243f35);--visual-glow:#91ddad75}
+.subject-globe-system,.subject-atom {position:relative;display:grid;place-items:center;transform-style:preserve-3d;width:var(--orbit-size);height:var(--orbit-size)}
+.subject-globe {display:block;position:relative;overflow:hidden;width:var(--sphere-size);height:var(--sphere-size);border-radius:50%;background:#2462a2;box-shadow:0 0 13px #70d0ff69,0 7px 16px #13275f70;transform:rotate(-12deg)}
+.subject-globe-map {position:absolute;inset:0;display:block;background:
+  radial-gradient(ellipse 16px 9px at 11px 17px,#76ec9e 0 68%,transparent 75%),
+  radial-gradient(ellipse 9px 18px at 25px 28px,#52c991 0 68%,transparent 77%),
+  radial-gradient(ellipse 17px 12px at 48px 16px,#a0db9a 0 67%,transparent 75%),
+  radial-gradient(ellipse 12px 17px at 54px 36px,#57bba0 0 68%,transparent 76%),
+  radial-gradient(ellipse 12px 8px at 73px 46px,#99e2a2 0 68%,transparent 77%),
+  linear-gradient(145deg,#5ed3ea,#2062b3 45%,#285292);
+  background-size:84px 64px;animation:subject-globe-spin 9s linear infinite;
+}
+.subject-globe-shade {position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 26% 20%,#f6ffffbb 0,transparent 26%),radial-gradient(ellipse at 30% 24%,transparent 36%,#0b133b6e 69%,#070e30c9 97%);box-shadow:inset 0 0 3px 1px #add0ff9e;pointer-events:none}
+.subject-globe-ring {position:absolute;width:var(--orbit-size);height:var(--orbit-size);border:1px solid #a5ddff9e;border-radius:50%;transform:rotateX(64deg) rotateY(-24deg);box-shadow:0 0 6px #92cdfc9a}
+.subject-nucleus {position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 28% 22%,#f8efff,#c4a4ff 24%,#8d5df1 56%,#412883 87%);box-shadow:0 0 19px #cfacff9e}
+.atom-orbit {position:absolute;width:var(--orbit-size);height:var(--orbit-size);border:1.5px solid #abbbffb8;border-radius:50%;transform-style:preserve-3d}
+.atom-orbit-0 {transform:rotateX(65deg) rotateZ(12deg)}
+.atom-orbit-1 {transform:rotateY(65deg) rotateZ(50deg);border-color:#86e2ffaf}
+.atom-orbit-2 {transform:rotateX(-43deg) rotateY(46deg);border-color:#d2a2ffa9}
+.atom-electron {display:block;position:absolute;inset:-1px;border-radius:50%;animation:subject-electron-spin 3.9s linear infinite;transform-style:preserve-3d}
+.atom-electron::before {content:"";position:absolute;width:8px;height:8px;border-radius:50%;top:50%;left:-3px;transform:translateY(-50%);background:#ecf6ff;box-shadow:0 0 8px 2px #a8dfff9a}
+.atom-orbit-1 .atom-electron {animation-duration:5.1s}
+.atom-orbit-2 .atom-electron {animation-duration:6.1s}
+@keyframes subject-cube-turn {from{transform:rotateX(-20deg) rotateY(-31deg) rotateZ(8deg)}to{transform:rotateX(-20deg) rotateY(329deg) rotateZ(8deg)}}
+@keyframes subject-globe-spin {from{background-position:0 0}to{background-position:84px 0}}
+@keyframes subject-electron-spin {to{transform:rotate(360deg)}}
+@media(max-width:600px){
+  .app-shell:not(.exam-focus) .landing-hero {grid-template-columns:1fr;gap:.4rem}
+  .landing-hero .subject-visual--hero {grid-row:1;--cube-size:83px;--cube-depth:41.5px;height:135px}
+  .subject-visual--card {--cube-size:36px;--cube-depth:18px;--sphere-size:49px;--orbit-size:57px;width:67px;height:67px;flex-basis:67px}
+  .subject-exam-content {align-items:center}
+  .exam-preview-card .btn {align-self:flex-end}
+  .test-choice {flex-wrap:wrap;gap:.45rem}
+  .test-choice .subject-exam-content {flex-basis:100%}
+  .test-choice>.badge {margin-left:calc(67px + .55rem)}
+}
+@media(max-width:355px){
+ .subject-visual--card {--cube-size:31px;--cube-depth:15.5px;--sphere-size:40px;--orbit-size:48px;width:55px;height:55px;flex-basis:55px}
+ .test-choice>.badge {margin-left:calc(55px + .55rem)}
+ .exam-preview-card {padding:.6rem!important}
+}
+[data-motion='off'] .subject-visual *,[data-motion='off'] .subject-visual *::before,.exam-focus .subject-visual * {animation:none!important}
+@media(prefers-reduced-motion:reduce){.subject-visual *,.subject-visual *::before{animation:none!important}}
+@media print{.subject-visual{display:none!important}}

@@ -17,7 +17,7 @@ const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
 export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    return (localStorage.getItem('sep_theme') as ThemeMode) || 'light';
+    return localStorage.getItem('sep_theme') === 'light' ? 'light' : 'dark';
   });
   const [motion, setMotion] = useState(() => localStorage.getItem('sep_motion') !== 'off');
   const [language, setLanguageState] = useState<SupportedLanguage>(() => {

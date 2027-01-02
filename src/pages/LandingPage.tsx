@@ -4,6 +4,7 @@ import { BookOpen, Compass, FileCheck2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { isAdminRole } from '@/types/domain';
+import { SubjectVisual } from '@/components/SubjectVisual';
 
 export const LandingPage: React.FC = () => {
   const { user } = useAuth();
@@ -41,6 +42,7 @@ export const LandingPage: React.FC = () => {
             )}
           </div>
         </div>
+        <SubjectVisual subject="portal" size="hero" />
       </section>
 
       <section className="grid-3 landing-features" style={{ marginBottom: '1.5rem' }}>

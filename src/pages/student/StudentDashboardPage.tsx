@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
 import { StandardSelect } from '@/components/StandardPicker';
 import { ExamStartCountdown } from '@/components/ExamStartCountdown';
+import { SubjectVisual } from '@/components/SubjectVisual';
 import { useExamClock } from '@/hooks/useExamClock';
 import { browseExams, examAvailability, standardLabel } from '@/utils/standards';
 import type { Attempt, Exam, ExamResult } from '@/types/domain';
@@ -115,7 +116,9 @@ export const StudentDashboardPage: React.FC = () => {
                   gap: '0.75rem',
                 }}
               >
-                <div style={{ minWidth: 0 }}>
+                <div className="subject-exam-content">
+                  <SubjectVisual subject={exam.subject || exam.title} />
+                  <div className="subject-exam-text">
                   <ExamStartCountdown exam={exam} now={now} />
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <strong>{exam.title}</strong>
@@ -129,6 +132,7 @@ export const StudentDashboardPage: React.FC = () => {
                     <span><Clock size={13} style={{ verticalAlign: 'middle' }} /> {exam.duration_minutes} mins</span>
                     <span>Total Marks: {exam.total_marks}</span>
                     <span>Passing: {exam.passing_marks}</span>
+                  </div>
                   </div>
                 </div>
                 <Link to={`/student/join?standard=${standard}&code=${encodeURIComponent(exam.exam_code)}`} className="btn btn-primary btn-sm">

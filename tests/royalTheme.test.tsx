@@ -16,13 +16,13 @@ describe('royal theme accessibility', () => {
     expect(document.documentElement.dataset.motion).toBe('on');
     fireEvent.click(screen.getByRole('button', { name: 'Motion on' }));
     expect(localStorage.getItem('sep_motion')).toBe('off');
-    fireEvent.click(screen.getByRole('button', { name: 'light' }));
-    expect(document.documentElement.dataset.theme).toBe('dark');
+    fireEvent.click(screen.getByRole('button', { name: 'dark' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
     expect(document.documentElement.dataset.motion).toBe('off');
     unmount();
     render(<PreferencesProvider><PreferencesProbe/></PreferencesProvider>);
     expect(screen.getByRole('button', { name: 'Motion off' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'dark' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'light' })).toBeInTheDocument();
   });
   it('exposes a readable loading status and hides decorative skeletons from assistive tech', () => {
     const { container } = render(<LoadingPanel label="Loading results…"/>);
