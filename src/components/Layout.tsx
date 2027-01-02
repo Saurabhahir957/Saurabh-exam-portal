@@ -22,6 +22,7 @@ import {
   Sun,
   User,
   Users,
+  Trophy,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -200,6 +201,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
                 </NavLink>
                 <NavLink to="/student/results" className="sidebar-link">
                   <ClipboardCheck size={16} /> {t('results')}
+                </NavLink>
+                <NavLink to="/student/leaderboard" className="sidebar-link">
+                  <Trophy size={16} /> Leaderboard
                 </NavLink>
                 <NavLink to="/student/certificates" className="sidebar-link">
                   <Award size={16} /> {t('certificates')}

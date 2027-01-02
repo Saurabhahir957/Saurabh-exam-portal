@@ -28,6 +28,7 @@ import { SubmissionConfirmationPage } from '@/pages/student/SubmissionConfirmati
 import { StudentResultsPage } from '@/pages/student/StudentResultsPage';
 import { StudentCertificatesPage } from '@/pages/student/StudentCertificatesPage';
 import { StudentHistoryPage } from '@/pages/student/StudentHistoryPage';
+import { LeaderboardPage } from '@/pages/student/LeaderboardPage';
 import { StudentProfilePage } from '@/pages/student/StudentProfilePage';
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
 import { ExamManagementPage } from '@/pages/admin/ExamManagementPage';
@@ -113,6 +114,8 @@ const AppRoutes: React.FC = () => {
         path="/student/profile"
         element={<ProtectedRoute allowedRoles={['student']}><Layout><StudentProfilePage /></Layout></ProtectedRoute>}
       />
+
+      <Route path="/student/leaderboard" element={<ProtectedRoute allowedRoles={['student']}><Layout><LeaderboardPage /></Layout></ProtectedRoute>} />
 
       {/* Administrator Protected Routes */}
       <Route
