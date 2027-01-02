@@ -1,3 +1,4 @@
+import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { getDataService, type SubmissionSummary } from '@/services/dataService';
 import type { Exam } from '@/types/domain';
@@ -26,7 +27,7 @@ export const AnalyticsPage: React.FC = () => {
     };
   }, []);
 
-  if (loading) return <div className="card">Loading analytics...</div>;
+  if (loading) return <LoadingPanel label="Loading analytics..."/>;
 
   const evaluated = submissions.filter((s) => s.result);
   const avgPct = evaluated.length

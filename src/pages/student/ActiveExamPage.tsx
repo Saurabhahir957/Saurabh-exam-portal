@@ -226,7 +226,7 @@ export const ActiveExamPage: React.FC = () => {
         className="card"
         style={{
           marginBottom: '1rem',
-          background: 'var(--navy-900)',
+          background: 'var(--brand-ink)',
           color: '#ffffff',
           display: 'flex',
           flexWrap: 'wrap',
@@ -259,7 +259,7 @@ export const ActiveExamPage: React.FC = () => {
           {guard.fullscreenSupported&&(!guard.fullscreen?<button type="button" className="btn btn-secondary btn-sm" onClick={()=>void guard.requestFullscreen()}><Maximize2 size={13}/> Enter fullscreen</button>:<span className="badge" style={{background:'rgba(22,163,74,.25)',color:'white'}}>Fullscreen active</span>)}
 
           <div className={`timer-pill ${remainingSec <= 300 ? 'urgent' : ''}`} aria-live="polite">
-            Time Left: {formatSeconds(remainingSec)}
+            <span className="timer-dial" aria-hidden="true" style={{'--timer-progress': Math.max(0,Math.min(100,remainingSec / Math.max(1,exam.duration_minutes * 60) * 100))+'%'} as React.CSSProperties}/><span>Time Left: {formatSeconds(remainingSec)}</span>
           </div>
         </div>
       </div>

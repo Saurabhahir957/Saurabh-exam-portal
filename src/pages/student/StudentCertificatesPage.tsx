@@ -1,3 +1,4 @@
+import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Download, ExternalLink } from 'lucide-react';
@@ -24,7 +25,7 @@ export const StudentCertificatesPage: React.FC = () => {
     };
   }, []);
 
-  if (loading) return <div className="card">Loading certificates...</div>;
+  if (loading) return <LoadingPanel label="Loading certificates..."/>;
 
   return (
     <div>
@@ -45,6 +46,7 @@ export const StudentCertificatesPage: React.FC = () => {
             {certs.map((c) => (
               <div
                 key={c.id}
+                className="certificate-reveal"
                 style={{
                   border: '1px solid var(--border-color)',
                   borderRadius: 'var(--radius-md)',

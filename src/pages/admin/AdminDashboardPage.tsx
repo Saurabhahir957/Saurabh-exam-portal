@@ -1,3 +1,4 @@
+import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, ClipboardCheck, PlusCircle, Users } from 'lucide-react';
@@ -37,7 +38,7 @@ export const AdminDashboardPage: React.FC = () => {
     };
   }, []);
 
-  if (loading) return <div className="card">Loading administrator dashboard...</div>;
+  if (loading) return <LoadingPanel label="Loading administrator dashboard..."/>;
   if (error || !stats) return <div className="alert alert-danger">{error ?? 'Dashboard unavailable'}</div>;
 
   const evalStatusCounts = {

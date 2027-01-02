@@ -6,6 +6,8 @@ type ThemeMode = 'light' | 'dark';
 interface PreferencesContextValue {
   theme: ThemeMode;
   language: SupportedLanguage;
+  motion: boolean;
+  toggleMotion: () => void;
   toggleTheme: () => void;
   setLanguage: (lang: SupportedLanguage) => void;
   t: (key: string) => string;
@@ -17,6 +19,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [theme, setTheme] = useState<ThemeMode>(() => {
     return (localStorage.getItem('sep_theme') as ThemeMode) || 'light';
   });
+  const [motion, setMotion] = useState(() => localStorage.getItem('sep_motion') !== 'off');
   const [language, setLanguageState] = useState<SupportedLanguage>(() => {
     return (localStorage.getItem('sep_lang') as SupportedLanguage) || 'en';
   });
@@ -26,6 +29,12 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     localStorage.setItem('sep_theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion ? 'on' : 'off';
+    localStorage.setItem('sep_motion', motion ? 'on' : 'off');
+  }, [motion]);
+
+  const toggleMotion = () => setMotion(prev => !prev);
   const setLanguage = (lang: SupportedLanguage) => {
     setLanguageState(lang);
     localStorage.setItem('sep_lang', lang);
@@ -36,7 +45,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const t = (key: string) => TRANSLATIONS[language]?.[key] ?? TRANSLATIONS.en[key] ?? key;
 
   return (
-    <PreferencesContext.Provider value={{ theme, language, toggleTheme, setLanguage, t }}>
+    <PreferencesContext.Provider value={{ theme, language, motion, toggleMotion, toggleTheme, setLanguage, t }}>
       {children}
     </PreferencesContext.Provider>
   );

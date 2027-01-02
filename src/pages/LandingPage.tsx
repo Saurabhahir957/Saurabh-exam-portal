@@ -11,15 +11,12 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="page-container">
-      <section className="card" style={{ padding: '2rem', marginBottom: '1.5rem', borderTop: '4px solid var(--navy-900)' }}>
-        <div style={{ maxWidth: 760 }}>
-          <span className="badge badge-navy" style={{ marginBottom: '0.75rem' }}>
-            Institutional Academic Examination Platform
-          </span>
-          <h1 style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>{t('portalTitle')}</h1>
-          <p style={{ fontSize: '1.05rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
-            Structured online assessment environment for Maharashtra State Board SSC Mathematics, interactive
-            geometric constructions, server-authoritative examination timing, verified certificates, and transparent evaluation.
+      <section className="card landing-hero">
+        <div className="hero-copy">
+          <p className="hero-kicker">Maharashtra Board · Online examinations</p>
+          <h1>{t('portalTitle')}</h1>
+          <p className="hero-description">
+            Take subject-wise tests, practise geometry, and access your results and verified certificates in one place.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
             {user ? (
@@ -46,7 +43,7 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="grid-3" style={{ marginBottom: '1.5rem' }}>
+      <section className="grid-3 landing-features" style={{ marginBottom: '1.5rem' }}>
         <div className="card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
             <BookOpen size={20} color="var(--navy-900)" />

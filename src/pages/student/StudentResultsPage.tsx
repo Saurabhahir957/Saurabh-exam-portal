@@ -1,3 +1,4 @@
+import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Clock, Download, FileText } from 'lucide-react';
@@ -31,7 +32,7 @@ const ResultReport:React.FC<{detail:ResultDetail}>=({detail})=>{
       <div className="report-metric"><small>Passing marks</small><strong>{exam.passing_marks}</strong></div>
       {r.grade&&<div className="report-metric"><small>Grade</small><strong>{r.grade}</strong></div>}
     </div>
-    <div className="report-counts">
+    <div className="report-counts performance-breakdown">
       <div><span>Correct</span><strong>{r.correct_count}</strong></div>
       <div><span>Incorrect</span><strong>{r.incorrect_count}</strong></div>
       <div><span>Unanswered</span><strong>{r.unanswered_count}</strong></div>
@@ -101,7 +102,7 @@ export const StudentResultsPage:React.FC=()=>{
     catch(err){setError(err instanceof Error?err.message:'Could not submit rechecking request.');}
     finally{setRecheckBusy(false);}
   }
-  if(loading)return <div className="card">Loading results…</div>;
+  if (loading) return <LoadingPanel label="Loading results…"/>;
   return <div className="results-page">
     {error&&<div className="alert alert-danger" role="alert">{error}</div>}
     {notice&&<div className="alert alert-success" role="status">{notice}</div>}

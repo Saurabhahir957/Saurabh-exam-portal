@@ -1,3 +1,4 @@
+import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getDataService } from '@/services/dataService';
@@ -22,7 +23,7 @@ export const StudentHistoryPage: React.FC = () => {
     };
   }, []);
 
-  if (loading) return <div className="card">Loading examination history...</div>;
+  if (loading) return <LoadingPanel label="Loading examination history..."/>;
 
   return (
     <div>

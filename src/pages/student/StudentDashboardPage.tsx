@@ -1,3 +1,4 @@
+import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Clock, Compass, FileCheck2 } from 'lucide-react';
@@ -37,7 +38,7 @@ export const StudentDashboardPage: React.FC = () => {
   }, []);
 
   const availableExams = browseExams(exams, standard);
-  if (loading) return <div className="card">Loading student dashboard...</div>;
+  if (loading) return <LoadingPanel label="Loading student dashboard..."/>;
 
   return (
     <div>
@@ -99,6 +100,7 @@ export const StudentDashboardPage: React.FC = () => {
             {availableExams.map((exam) => (
               <div
                 key={exam.id}
+                className="exam-preview-card"
                 style={{
                   border: '1px solid var(--border-color)',
                   borderRadius: 'var(--radius-md)',

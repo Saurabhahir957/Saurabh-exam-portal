@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Award,
   Bell,
@@ -12,6 +12,8 @@ import {
   LogOut,
   Menu,
   Moon,
+  Pause,
+  Play,
   PlusCircle,
   RefreshCw,
   Settings,
@@ -35,8 +37,10 @@ interface LayoutProps {
 
 export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false }) => {
   const { user, logout, mode } = useAuth();
-  const { theme, toggleTheme, language, setLanguage, t } = usePreferences();
+  const { theme, toggleTheme, language, setLanguage, t, motion, toggleMotion } = usePreferences();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const activeExam = pathname.startsWith('/student/exam/');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -60,7 +64,8 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
   const userIsAdmin = isAdminRole(user?.role);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${activeExam ? ' exam-focus' : ''}`}>
+      {!activeExam && <div className="live-wallpaper" aria-hidden="true"><div className="wallpaper-light"/><div className="wallpaper-lines"/></div>}
       <header className="top-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
           {showSidebar && (
@@ -261,6 +266,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
         <div className="footer-inner">
           <span>© 2027 SAURABH EXAM PORTAL — Institutional Academic Assessment Platform</span>
           <div className="footer-links">
+            {!activeExam && <button type="button" className="motion-toggle" aria-pressed={motion} onClick={toggleMotion}>{motion ? <Pause size={13}/> : <Play size={13}/>} Motion {motion ? 'on' : 'off'}</button>}
             <Link to="/help">Help &amp; Instructions</Link>
             <Link to="/privacy">Privacy Policy</Link>
             <Link to="/terms">Terms of Use</Link>
@@ -270,3 +276,4 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
     </div>
   );
 };
+
