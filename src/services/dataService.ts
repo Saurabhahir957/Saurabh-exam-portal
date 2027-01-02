@@ -1980,27 +1980,43 @@ class SupabaseDataService implements IDataService {
 
   async listNotifications(): Promise<PortalNotification[]> {
     const sb = this.client();
-    const { data, error } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50);
-    if (error) return [];
+    const {data:session,error:authError}=await sb.auth.getSession();
+    if(authError)throw new Error(authError.message);
+    const userId=session.session?.user.id;
+    if(!userId)return [];
+    // Keep the inbox personal and put unread items ahead of old read entries.
+    const { data, error } = await sb.from('notifications').select('*').eq('user_id',userId).order('is_read',{ascending:true}).order('created_at', { ascending: false }).limit(50);
+    if (error) throw new Error(error.message);
     return (data ?? []) as PortalNotification[];
   }
 
   async markNotificationRead(notificationId: string): Promise<void> {
     const sb = this.client();
-    await sb.from('notifications').update({ is_read: true }).eq('id', notificationId);
+    const {data:session,error:authError}=await sb.auth.getSession();
+    if(authError||!session.session?.user.id)throw new Error('Please sign in again.');
+    const {data,error}=await sb.from('notifications').update({is_read:true}).eq('id',notificationId).eq('user_id',session.session.user.id).select('id').maybeSingle();
+    if(error)throw new Error(error.message);
+    if(!data)throw new Error('Notification is unavailable.');
   }
 
   async sendNotification(input: { userId?: string; title: string; message: string; category?: string; link?: string }): Promise<void> {
     const sb = this.client();
-    if (input.userId) {
-      await sb.from('notifications').insert({
-        user_id: input.userId,
-        title: input.title,
-        message: input.message,
-        category: input.category ?? 'announcement',
-        link: input.link ?? null,
-      });
+    const title=input.title.trim(),message=input.message.trim();
+    if(!title||!message||title.length>180||message.length>4000)throw new Error('Enter a valid announcement title and message.');
+    // Existing RLS permits only admins to insert; no public/privileged key involved.
+    const targets:string[]=[];
+    if(input.userId)targets.push(input.userId);
+    else {
+      for(let offset=0;;offset+=500){
+        const {data,error}=await sb.from('profiles').select('id').eq('role','student').eq('status','active').order('id').range(offset,offset+499);
+        if(error)throw new Error(error.message);
+        targets.push(...(data??[]).map(row=>String(row.id)));
+        if((data??[]).length<500)break;
+      }
     }
+    if(!targets.length)throw new Error('No active student recipients found.');
+    const {error}=await sb.from('notifications').insert([...new Set(targets)].map(user_id=>({user_id,title,message,category:input.category??'announcement',link:input.link??null})));
+    if(error)throw new Error(error.message);
   }
 
   async listRecheckingRequests(allForAdmin = false): Promise<RecheckingRequest[]> {

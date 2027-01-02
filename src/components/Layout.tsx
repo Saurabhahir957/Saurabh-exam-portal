@@ -29,6 +29,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import type { SupportedLanguage } from '@/i18n/translations';
 import { getDataService } from '@/services/dataService';
 import { isAdminRole } from '@/types/domain';
+import { NOTIFICATION_REFRESH_EVENT,unreadNotifications } from '@/utils/notifications';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -44,16 +45,27 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  const userId=user?.id;
   useEffect(() => {
-    if (!user) {
-      setUnreadCount(0);
-      return;
-    }
-    void getDataService()
-      .listNotifications()
-      .then((list) => setUnreadCount(list.filter((n) => !n.is_read).length))
-      .catch(() => {});
-  }, [user]);
+    if (!userId || activeExam) {setUnreadCount(0);return;}
+    let active=true;let inFlight=false;
+    setUnreadCount(0);
+    const refresh=async()=>{
+      if(document.hidden||inFlight)return;
+      inFlight=true;
+      try{
+        const list=await getDataService().listNotifications();
+        if(active)setUnreadCount(unreadNotifications(list.filter(n=>n.user_id===userId||n.user_id==='all_admins')));
+      }catch{ /* Keep the last known count until the next refresh. */ }
+      finally{inFlight=false;}
+    };
+    void refresh();
+    const id=window.setInterval(()=>void refresh(),30000);
+    const onRefresh=()=>void refresh();
+    document.addEventListener('visibilitychange',onRefresh);
+    window.addEventListener(NOTIFICATION_REFRESH_EVENT,onRefresh);
+    return()=>{active=false;window.clearInterval(id);document.removeEventListener('visibilitychange',onRefresh);window.removeEventListener(NOTIFICATION_REFRESH_EVENT,onRefresh);};
+  },[userId,activeExam]);
 
   const handleLogout = async () => {
     await logout();
@@ -122,16 +134,11 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
             <Link to="/login">{t('studentLogin')}</Link>
           ) : (
             <>
-              <Link to={userIsAdmin ? '/admin/notifications' : '/student/notifications'} aria-label={t('notifications')}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <Bell size={15} />
-                  {unreadCount > 0 && (
-                    <span className="badge badge-warning" style={{ padding: '0 5px', fontSize: '0.7rem' }}>
-                      {unreadCount}
-                    </span>
-                  )}
-                </span>
-              </Link>
+              {!activeExam&&<Link to={userIsAdmin ? '/admin/notifications' : '/student/notifications'} className={'notification-trigger'+(unreadCount?' has-unread':'')} aria-label={t('notifications')+(unreadCount?' — '+unreadCount+' unread':'')}>
+                <Bell size={19} aria-hidden="true"/>
+                <span className="notification-label hide-mobile">{t('notifications')}</span>
+                {unreadCount>0&&<span className="notification-count">{unreadCount>=50?'50+':unreadCount}</span>}
+              </Link>}
               <span className="badge badge-navy hide-mobile" style={{ background: 'rgba(255,255,255,0.16)', color: '#fff' }}>
                 {user.role === 'owner_admin' || user.role === 'admin'
                   ? 'Owner Admin'
@@ -201,7 +208,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
                   <FileSpreadsheet size={16} /> {t('examHistory')}
                 </NavLink>
                 <NavLink to="/student/notifications" className="sidebar-link">
-                  <Bell size={16} /> {t('notifications')}
+                  <Bell size={16} /> {t('notifications')} {unreadCount>0&&<span className="notification-count">{unreadCount>=50?'50+':unreadCount}</span>}
                 </NavLink>
                 <NavLink to="/student/profile" className="sidebar-link">
                   <User size={16} /> {t('profile')}
@@ -249,7 +256,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
                   <FileSpreadsheet size={16} /> Analytics
                 </NavLink>
                 <NavLink to="/admin/notifications" className="sidebar-link">
-                  <Bell size={16} /> Notifications
+                  <Bell size={16} /> Notifications {unreadCount>0&&<span className="notification-count">{unreadCount>=50?'50+':unreadCount}</span>}
                 </NavLink>
                 <NavLink to="/admin/settings" className="sidebar-link">
                   <Settings size={16} /> Security &amp; Settings
@@ -259,7 +266,13 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
           </aside>
         )}
 
-        <main className="main-content">{children}</main>
+        <main className="main-content">
+          {user&&!userIsAdmin&&!activeExam&&unreadCount>0&&(pathname==='/student/dashboard'||pathname==='/student/join')&&
+            <section className="notification-banner" aria-label="Unread notifications"><Bell size={23} aria-hidden="true"/>
+              <div className="notice-copy" role="status"><strong>{unreadCount>=50?'50+':unreadCount} unread {unreadCount===1?'notification':'notifications'}</strong><p>Open your inbox for exam updates and announcements.</p></div>
+              <Link to="/student/notifications" className="btn btn-primary btn-sm">View notifications</Link>
+            </section>}
+          {children}</main>
       </div>
 
       <footer className="site-footer">

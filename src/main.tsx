@@ -4,6 +4,7 @@ import 'katex/dist/katex.min.css';
 import '@/styles/global.css';
 import '@/styles/royal-theme.css';
 import '@/styles/orbit-theme.css';
+import '@/styles/readability.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

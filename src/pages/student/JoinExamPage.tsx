@@ -123,7 +123,7 @@ export const JoinExamPage: React.FC = () => {
         <h3 style={{ marginBottom: '0.6rem' }}>System &amp; Eligibility Pre-Check</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.5rem', fontSize: '0.86rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <CheckCircle2 size={15} color="#065f46" />
+            <CheckCircle2 size={15} color="var(--success-text)" />
             <span>Authenticated: <strong>{user?.full_name}</strong></span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -131,11 +131,11 @@ export const JoinExamPage: React.FC = () => {
             <span>Connection: <strong>{isOnline ? 'Online' : 'Offline'}</strong></span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <CheckCircle2 size={15} color="#065f46" />
+            <CheckCircle2 size={15} color="var(--success-text)" />
             <span>Viewport: <strong>{window.innerWidth}×{window.innerHeight}</strong></span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <CheckCircle2 size={15} color="#065f46" />
+            <CheckCircle2 size={15} color="var(--success-text)" />
             <span>Extra Time Accommodation: <strong>{extraTime} min</strong></span>
           </div>
         </div>

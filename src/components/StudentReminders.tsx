@@ -1,5 +1,6 @@
 import { useEffect,useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Award,Bell,CalendarClock,ClipboardCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
 import { standardOf,examMatchesStandard,examAvailability } from '@/utils/standards';
@@ -30,13 +31,13 @@ export function StudentReminders(){
   const exams=data.exams.filter(e=>examMatchesStandard(e,standard)&&e.status==='published'&&(examAvailability(e,now)==='open'||(e.start_at&&Date.parse(e.start_at)>now&&Date.parse(e.start_at)<now+7*86400000))).sort((a,b)=>Date.parse(a.start_at||'1970-01-01')-Date.parse(b.start_at||'1970-01-01'));
   const results=data.results.filter(r=>r.evaluation_status==='published'&&within(r.published_at));
   const certs=data.certificates.filter(c=>c.status==='active'&&within(c.issued_at));
-  return <section className="card" style={{marginBottom:'1rem'}}>
-    <h2>My exam reminders</h2><p className="muted-copy">Your class, recent results and certificates. Updated while this page is open.</p>
+  return <section className="card reminders-card" style={{marginBottom:'1rem'}}>
+    <h2><Bell size={18} style={{verticalAlign:'middle',marginRight:6}}/>My exam reminders</h2><p className="muted-copy">Your class, recent results and certificates. Updated while this page is open.</p>
     {error&&<p className="muted-copy">Showing last available reminders.</p>}
     {!exams.length&&!results.length&&!certs.length?<p>No recent or upcoming updates.</p>:<ul className="reminder-list">
-      {exams.map(e=><li key={e.id}><Link to={'/student/join?standard='+standard+'&code='+encodeURIComponent(e.exam_code)}>{e.title}</Link><span>{examAvailability(e,now)==='open'?'Open now':new Date(e.start_at!).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'}</span></li>)}
-      {results.map(r=><li key={r.attempt_id}><Link to={'/student/results?attempt='+r.attempt_id}>{r.exam_title||'Examination'} — result published</Link><span>Open marksheet</span></li>)}
-      {certs.map(c=><li key={c.id}><Link to="/student/certificates">{c.exam_title} — certificate available</Link><span>View certificate</span></li>)}
+      {exams.map(e=>{const open=examAvailability(e,now)==='open';return <li className="reminder-exam" key={e.id}><div className="reminder-link"><CalendarClock size={18}/><div><Link to={'/student/join?standard='+standard+'&code='+encodeURIComponent(e.exam_code)}>{e.title}</Link>{!open&&<small className="reminder-time">{new Date(e.start_at!).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</small>}</div></div><span className={'badge reminder-tag '+(open?'reminder-open':'reminder-upcoming')}>{open?'Open now':'Upcoming exam'}</span></li>})}
+      {results.map(r=><li className="reminder-result" key={r.attempt_id}><div className="reminder-link"><ClipboardCheck size={18}/><Link to={'/student/results?attempt='+r.attempt_id}>{r.exam_title||'Examination'}</Link></div><span className="badge reminder-tag reminder-ready">Result published</span></li>)}
+      {certs.map(c=><li className="reminder-certificate" key={c.id}><div className="reminder-link"><Award size={18}/><Link to="/student/certificates">{c.exam_title}</Link></div><span className="badge reminder-tag reminder-ready">Certificate ready</span></li>)}
     </ul>}
   </section>;
 }

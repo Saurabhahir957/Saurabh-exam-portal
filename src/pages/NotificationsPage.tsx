@@ -1,112 +1,65 @@
 import { StudentReminders } from '@/components/StudentReminders';
-import React, { useEffect, useState } from 'react';
-import { Bell, Check, Send } from 'lucide-react';
+import { NotificationInbox } from '@/components/NotificationInbox';
+import React,{ useCallback,useEffect,useRef,useState } from 'react';
+import { Send } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
-import { isAdminRole, type PortalNotification } from '@/types/domain';
+import { isAdminRole,type PortalNotification } from '@/types/domain';
+import { notifyInboxChanged } from '@/utils/notifications';
 
-export const NotificationsPage: React.FC = () => {
-  const { user } = useAuth();
-  const [items, setItems] = useState<PortalNotification[]>([]);
-  const [title, setTitle] = useState('');
-  const [message, setMessage] = useState('');
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
-
-  const load = async () => {
-    const list = await getDataService().listNotifications();
-    setItems(list);
+export const NotificationsPage:React.FC=()=>{
+  const {user}=useAuth();
+  const userId=user?.id;
+  const [items,setItems]=useState<PortalNotification[]>([]);
+  const [title,setTitle]=useState('');
+  const [message,setMessage]=useState('');
+  const [statusMsg,setStatusMsg]=useState('');
+  const [error,setError]=useState('');
+  const [loading,setLoading]=useState(true);
+  const [pendingId,setPendingId]=useState<string|null>(null);
+  const [sending,setSending]=useState(false);
+  const request=useRef(0);
+  const invalidate=useCallback(()=>{request.current++;},[]);
+  const load=useCallback(async()=>{
+    const current=++request.current;
+    try {
+      const list=await getDataService().listNotifications();
+      if(current===request.current){setItems(list.filter(n=>n.user_id===userId||n.user_id==='all_admins'));setError('');}
+    }catch(e){if(current===request.current)setError(e instanceof Error?e.message:'Could not load notifications.');}
+    finally{if(current===request.current)setLoading(false);}
+  },[userId]);
+  useEffect(()=>{
+    setItems([]);setLoading(true);void load();
+    const timer=window.setInterval(()=>{if(!document.hidden)void load();},30000);
+    return()=>{invalidate();window.clearInterval(timer);};
+  },[load,invalidate]);
+  const handleMarkRead=async(id:string)=>{
+    if(pendingId)return;
+    setPendingId(id);setError('');
+    try{await getDataService().markNotificationRead(id);setItems(old=>old.map(n=>n.id===id?{...n,is_read:true}:n));notifyInboxChanged();await load();}
+    catch(e){setError(e instanceof Error?e.message:'Could not mark this notification as read.');}
+    finally{setPendingId(null);}
   };
-
-  useEffect(() => {
-    void load();
-  }, []);
-
-  const handleMarkRead = async (id: string) => {
-    await getDataService().markNotificationRead(id);
-    await load();
+  const handleBroadcast=async(e:React.FormEvent)=>{
+    e.preventDefault();if(!title.trim()||!message.trim()||sending)return;
+    setSending(true);setError('');setStatusMsg('');
+    try {
+      await getDataService().sendNotification({title:title.trim(),message:message.trim(),category:'announcement'});
+      setTitle('');setMessage('');setStatusMsg('Announcement sent.');await load();
+    }catch(e){setError(e instanceof Error?e.message:'Announcement failed.');}
+    finally{setSending(false);}
   };
-
-  const handleBroadcast = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !message.trim()) return;
-    await getDataService().sendNotification({
-      title: title.trim(),
-      message: message.trim(),
-      category: 'announcement',
-    });
-    setTitle('');
-    setMessage('');
-    setStatusMsg('Announcement sent to all students.');
-    await load();
-  };
-
-  return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Notifications &amp; Announcements</h1>
-          <p className="page-subtitle">Examination schedules, result releases, certificates, and institutional updates.</p>
-        </div>
-      </div>
-
-      {user && !isAdminRole(user.role) && <StudentReminders/>}
-      {statusMsg && <div className="alert alert-success">{statusMsg}</div>}
-
-      {isAdminRole(user?.role) && (
-        <form onSubmit={handleBroadcast} className="card" style={{ marginBottom: '1.25rem' }}>
-          <h3>Send Student Announcement</h3>
-          <div className="form-group">
-            <label className="form-label">Announcement Title</label>
-            <input className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} required />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Message</label>
-            <textarea rows={2} className="form-control" value={message} onChange={(e) => setMessage(e.target.value)} required />
-          </div>
-          <button type="submit" className="btn btn-primary btn-sm">
-            <Send size={14} /> Broadcast Notification
-          </button>
-        </form>
-      )}
-
-      <div className="card">
-        {items.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', margin: 0 }}>No notifications at this time.</p>
-        ) : (
-          <div style={{ display: 'grid', gap: '0.65rem' }}>
-            {items.map((n) => (
-              <div
-                key={n.id}
-                style={{
-                  padding: '0.85rem 1rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-color)',
-                  background: n.is_read ? 'var(--bg-surface)' : 'var(--navy-50)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <Bell size={14} color="var(--navy-900)" />
-                    <strong>{n.title}</strong>
-                    {!n.is_read && <span className="badge badge-navy">New</span>}
-                  </div>
-                  <p style={{ margin: '0.25rem 0 0', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{n.message}</p>
-                  <small style={{ color: 'var(--text-muted)' }}>{new Date(n.created_at).toLocaleString()}</small>
-                </div>
-                {!n.is_read && (
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleMarkRead(n.id)}>
-                    <Check size={13} /> Mark Read
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  return <div>
+    <div className="page-header"><div><h1>Notifications &amp; Announcements</h1><p className="page-subtitle">Exam schedules, results, certificates and important updates.</p></div></div>
+    {statusMsg&&<div className="alert alert-success" role="status">{statusMsg}</div>}
+    {error&&<div className="alert alert-danger" role="alert">{error}</div>}
+    {isAdminRole(user?.role)&&<form onSubmit={handleBroadcast} className="card" style={{marginBottom:'1.25rem'}}>
+      <h2>Send Student Announcement</h2>
+      <div className="form-group"><label className="form-label" htmlFor="announcement-title">Announcement title</label><input id="announcement-title" className="form-control" value={title} onChange={e=>setTitle(e.target.value)} maxLength={180} required/></div>
+      <div className="form-group"><label className="form-label" htmlFor="announcement-message">Message</label><textarea id="announcement-message" rows={3} className="form-control" value={message} onChange={e=>setMessage(e.target.value)} maxLength={4000} required/></div>
+      <button type="submit" className="btn btn-primary" disabled={sending}><Send size={15}/>{sending?'Sending…':'Broadcast notification'}</button>
+    </form>}
+    <NotificationInbox items={items} pendingId={pendingId} onMarkRead={id=>void handleMarkRead(id)} loading={loading}/>
+    {user&&!isAdminRole(user.role)&&<div style={{marginTop:'1rem'}}><StudentReminders/></div>}
+  </div>;
 };

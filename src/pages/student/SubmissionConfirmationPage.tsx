@@ -8,7 +8,7 @@ export const SubmissionConfirmationPage: React.FC = () => {
   return (
     <div style={{ maxWidth: 620, margin: '0 auto' }}>
       <div className="card submission-success" style={{ textAlign: 'center', padding: '2rem' }}>
-        <CheckCircle2 className="submission-check" size={44} color="#065f46" style={{ marginBottom: '0.75rem' }} />
+        <CheckCircle2 className="submission-check" size={44} color="var(--success-text)" style={{ marginBottom: '0.75rem' }} />
         <h1>Examination Submitted</h1>
         <p style={{ color: 'var(--text-secondary)' }}>
           Your responses have been recorded securely. Reference Attempt ID: <code>{attemptId}</code>

@@ -168,7 +168,7 @@ export const ManualEvaluationPage: React.FC = () => {
                 )}
               </div>
 
-              <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: 6, border: '1px solid var(--border-color)' }}>
+              <div style={{ background: 'var(--bg-muted)', padding: '0.75rem', borderRadius: 6, border: '1px solid var(--border-color)' }}>
                 <strong style={{ fontSize: '0.84rem' }}>Reference Solution &amp; Rubric:</strong>
                 <div style={{ marginTop: '0.35rem', fontSize: '0.88rem' }}>
                   <MathText text={q.explanation || 'No reference explanation'} />
