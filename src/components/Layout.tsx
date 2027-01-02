@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Trophy,
   User,
   Users,
   X,
@@ -76,7 +77,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
   const userIsAdmin = isAdminRole(user?.role);
 
   return (
-    <div className={`app-shell${activeExam ? ' exam-focus' : ''}`}>
+    <div className={`app-shell${activeExam ? ' exam-focus' : ''}${user && !userIsAdmin ? ' student-shell' : ''}`}>
       {!activeExam && <div className="live-wallpaper" aria-hidden="true"><div className="wallpaper-light"/><div className="wallpaper-lines"/></div>}
       <header className="top-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -84,7 +85,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
             <button
               type="button"
               className="mobile-menu-btn"
-              aria-label="Toggle navigation menu"
+              aria-label={sidebarOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={sidebarOpen}
+              aria-controls="workspace-navigation"
               onClick={() => setSidebarOpen((o) => !o)}
             >
               {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
@@ -147,7 +150,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
                     : 'Student'}
                 : {user.full_name || user.email}
               </span>
-              <button type="button" className="nav-link-btn" onClick={handleLogout}>
+              <button type="button" className="nav-link-btn" aria-label={t('signOut')} onClick={handleLogout}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                   <LogOut size={15} /> <span className="hide-mobile">{t('signOut')}</span>
                 </span>
@@ -180,9 +183,11 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
       )}
 
       <div className="workspace-shell">
+        {showSidebar && sidebarOpen && <button type="button" className="student-nav-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
         {showSidebar && user && (
           <aside
             className={`sidebar ${sidebarOpen ? 'open' : ''}`}
+            id="workspace-navigation"
             aria-label="Workspace navigation"
             onClick={() => setSidebarOpen(false)}
           >
@@ -200,6 +205,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
                 </NavLink>
                 <NavLink to="/student/results" className="sidebar-link">
                   <ClipboardCheck size={16} /> {t('results')}
+                </NavLink>
+                <NavLink to="/student/leaderboard" className="sidebar-link">
+                  <Trophy size={16} /> Class leaderboard
                 </NavLink>
                 <NavLink to="/student/certificates" className="sidebar-link">
                   <Award size={16} /> {t('certificates')}

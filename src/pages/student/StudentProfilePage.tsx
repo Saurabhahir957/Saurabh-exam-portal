@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
 
@@ -93,6 +94,8 @@ export const StudentProfilePage: React.FC = () => {
         </div>
 
         <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)', margin: '1rem 0' }} />
+        <h3>Leaderboard privacy</h3>
+        <p className="muted-copy">Choose whether classmates can see your name and rank. <Link to="/student/leaderboard">Manage leaderboard visibility</Link>.</p>
         <h3>Accessibility Accommodations</h3>
         <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
           Assigned Extra Time: <strong>{user?.accessibility_accommodations?.extraTimeMinutes ?? 0} minutes</strong> (configured by administration).

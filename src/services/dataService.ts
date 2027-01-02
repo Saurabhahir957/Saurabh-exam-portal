@@ -1,3 +1,4 @@
+import { rankConsentingStudents, type ClassRank } from '@/utils/classLeaderboard';
 import { standardOf } from '@/utils/standards';
 import { getEnvConfig } from '@/config/env';
 import { getSupabaseClient } from '@/services/supabaseClient';
@@ -110,6 +111,9 @@ export interface IDataService {
   monitorExam(attemptId: string, visible: boolean, fullscreen: ExamFullscreenState): Promise<ExamMonitorResult>;
 
   // Results & History
+  getLeaderboardConsent(): Promise<boolean>;
+  setLeaderboardConsent(enabled: boolean): Promise<void>;
+  listClassLeaderboard(standard: string): Promise<ClassRank[]>;
   listStudentResults(): Promise<ExamResult[]>;
   listStudentAttempts(): Promise<Array<{ attempt: Attempt; exam: Exam; result?: ExamResult }>>;
   getResultDetail(attemptId: string): Promise<{ result: ExamResult; exam: Exam; questions: Question[]; responses: StudentResponse[]; constructions: ConstructionSubmission[]; integrityEvents: IntegrityEvent[] } | null>;
@@ -923,6 +927,25 @@ class LocalDevDataService implements IDataService {
     db.results.push(result);
     this.writeDb(db);
     return result;
+  }
+
+  async getLeaderboardConsent(): Promise<boolean> {
+    const user = this.requireUser();
+    return localStorage.getItem('sep_local_rank_consent_' + user.id) === 'true';
+  }
+
+  async setLeaderboardConsent(enabled: boolean): Promise<void> {
+    const user = this.requireUser();
+    if (user.role !== 'student' || user.status !== 'active') throw new Error('Active student required');
+    localStorage.setItem('sep_local_rank_consent_' + user.id, String(enabled));
+  }
+
+  async listClassLeaderboard(standard: string): Promise<ClassRank[]> {
+    const user = this.requireUser();
+    if (user.role !== 'student' || user.status !== 'active' || !standard || standardOf(user.board_class) !== standard) throw new Error('Choose your own recorded standard');
+    const db = this.readDb();
+    const consent = new Set(db.profiles.filter(p => localStorage.getItem('sep_local_rank_consent_' + p.id) === 'true').map(p => p.id));
+    return rankConsentingStudents(standard, db.profiles, db.exams, db.attempts, db.results, consent);
   }
 
   async listStudentResults(): Promise<ExamResult[]> {
@@ -1804,6 +1827,29 @@ class SupabaseDataService implements IDataService {
       evaluation_status: 'pending_evaluation',
       admin_feedback: '',
     };
+  }
+
+  async getLeaderboardConsent(): Promise<boolean> {
+    const sb = this.client();
+    const { data: auth } = await sb.auth.getUser();
+    if (!auth.user) throw new Error('Please sign in again');
+    const { data, error } = await sb.from('leaderboard_preferences').select('show_name_and_rank').eq('student_id', auth.user.id).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data?.show_name_and_rank === true;
+  }
+
+  async setLeaderboardConsent(enabled: boolean): Promise<void> {
+    const sb = this.client();
+    const { data: auth } = await sb.auth.getUser();
+    if (!auth.user) throw new Error('Please sign in again');
+    const { error } = await sb.from('leaderboard_preferences').upsert({ student_id: auth.user.id, show_name_and_rank: enabled }, { onConflict: 'student_id' });
+    if (error) throw new Error(error.message);
+  }
+
+  async listClassLeaderboard(standard: string): Promise<ClassRank[]> {
+    const { data, error } = await this.client().rpc('get_class_leaderboard', { p_standard: standard });
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as ClassRank[]).map(row => ({ rank: Number(row.rank), full_name: String(row.full_name) }));
   }
 
   async listStudentResults(): Promise<ExamResult[]> {

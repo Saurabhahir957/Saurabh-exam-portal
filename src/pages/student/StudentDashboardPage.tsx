@@ -3,7 +3,7 @@ import { InstallAppButton } from '@/components/InstallAppButton';
 import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Clock, Compass, FileCheck2 } from 'lucide-react';
+import { BookOpen, Clock, Compass, FileCheck2, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
 import { StandardSelect } from '@/components/StandardPicker';
@@ -55,11 +55,12 @@ export const StudentDashboardPage: React.FC = () => {
             Welcome, {user?.full_name || user?.email} {user?.roll_number ? `(${user.roll_number})` : ''} — {user?.board_class || '10th SSC'}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div className="student-page-actions">
           <Link to="/student/join" className="btn btn-primary">
             <BookOpen size={16} /> Browse / Join Test
           </Link>
           <InstallAppButton/>
+          <Link to="/student/leaderboard" className="btn btn-secondary"><Trophy size={16}/> Class leaderboard</Link>
           <Link to="/student/geometry" className="btn btn-secondary">
             <Compass size={16} /> Geometry Workspace
           </Link>
@@ -100,6 +101,7 @@ export const StudentDashboardPage: React.FC = () => {
         <div className="form-group standard-filter">
           <label className="form-label" htmlFor="dashboard-standard">Select your standard first</label>
           <StandardSelect id="dashboard-standard" value={standard} onChange={setStandard} />
+          {standard && <Link className="btn btn-secondary standard-leaderboard-link" to={`/student/leaderboard?standard=${standard}`}><Trophy size={16}/> View {standardLabel(standard)} leaderboard</Link>}
         </div>
         {!standard ? <p className="muted-copy">Choose your class to see its published tests.</p> : availableExams.length === 0 ? (
           <p style={{ color: 'var(--text-muted)', margin: 0 }}>No examinations have been published for this standard.</p>
@@ -181,7 +183,7 @@ export const StudentDashboardPage: React.FC = () => {
                     </td>
                     <td>
                       {!result ? (
-                        'In Progress'
+                        attempt.status === 'in_progress' ? 'In progress' : 'Awaiting evaluation'
                       ) : result.evaluation_status === 'published' ? (
                         `${result.marks} / ${result.total_marks} (${result.percentage}%)`
                       ) : (

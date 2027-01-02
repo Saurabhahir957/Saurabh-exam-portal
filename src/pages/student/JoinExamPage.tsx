@@ -106,11 +106,12 @@ export const JoinExamPage: React.FC = () => {
       <section className="card" style={{marginBottom:'1rem'}}>
         <h2>1. Select standard</h2>
         <StandardSelect id="join-standard" value={standard} onChange={v=>{setStandard(v); if (standard) setExamCode(''); setAcceptedRules(false); setError(null);}} />
+        {standard && standard === standardOf(user?.board_class) && <Link className="btn btn-secondary standard-leaderboard-link" to={`/student/leaderboard?standard=${standard}`}>View class leaderboard</Link>}
         {standard && standard!==standardOf(user?.board_class) && <p className="alert alert-warning">New class-restricted exams must match your profile standard. <Link to="/student/profile">Update your own class in Profile</Link> if needed.</p>}
         {standard && <div style={{marginTop:'1rem'}}>
           <h2>2. Select a test</h2>
           {loadingExams ? <p>Loading tests...</p> : available.length===0 ? <p className="muted-copy">No published tests for this standard yet.</p> : <div className="standard-test-list">
-            {available.map(exam=><button key={exam.id} type="button" className={'test-choice '+(examCode.toUpperCase()===exam.exam_code.toUpperCase()?'selected':'')} onClick={()=>{setExamCode(exam.exam_code);setAcceptedRules(false);setError(null);}}>
+            {available.map(exam=><button key={exam.id} type="button" className={'test-choice '+(examCode.toUpperCase()===exam.exam_code.toUpperCase()?'selected':'')} aria-pressed={examCode.toUpperCase()===exam.exam_code.toUpperCase()} onClick={()=>{setExamCode(exam.exam_code);setAcceptedRules(false);setError(null);}}>
               <span className="subject-exam-content"><SubjectVisual subject={exam.subject || exam.title} /><span className="subject-exam-text"><ExamStartCountdown exam={exam} now={now} /><strong>{exam.title}</strong><small>{exam.subject} · {exam.duration_minutes} min · {exam.total_marks} marks</small></span></span>
               <span className={'badge '+(examAvailability(exam, now)==='open'?'badge-success':'badge-muted')}>{examAvailability(exam, now)}</span>
             </button>)}

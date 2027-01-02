@@ -20,6 +20,7 @@ import {
   TermsOfUsePage,
   UnauthorizedPage,
 } from '@/pages/StaticPages';
+import { StudentLeaderboardPage } from '@/pages/student/StudentLeaderboardPage';
 import { StudentDashboardPage } from '@/pages/student/StudentDashboardPage';
 import { JoinExamPage } from '@/pages/student/JoinExamPage';
 import { ActiveExamPage } from '@/pages/student/ActiveExamPage';
@@ -97,6 +98,7 @@ const AppRoutes: React.FC = () => {
         path="/student/results"
         element={<ProtectedRoute allowedRoles={['student']}><Layout><StudentResultsPage /></Layout></ProtectedRoute>}
       />
+      <Route path="/student/leaderboard" element={<ProtectedRoute allowedRoles={['student']}><Layout><StudentLeaderboardPage /></Layout></ProtectedRoute>} />
       <Route
         path="/student/certificates"
         element={<ProtectedRoute allowedRoles={['student']}><Layout><StudentCertificatesPage /></Layout></ProtectedRoute>}
