@@ -44,6 +44,7 @@ export interface Exam {
   passing_marks: number;
   negative_marking_ratio?: number;
   invited_only?: boolean;
+  enforce_profile_class?: boolean;
   invited_emails?: string[];
   status: ExamStatus;
   start_at?: string | null;

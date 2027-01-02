@@ -1,3 +1,4 @@
+import { chapterPerformance } from '@/utils/chapterPerformance';
 import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -38,6 +39,15 @@ const ResultReport:React.FC<{detail:ResultDetail}>=({detail})=>{
       <div><span>Unanswered</span><strong>{r.unanswered_count}</strong></div>
     </div>
     {r.admin_feedback&&<section className="report-feedback"><h3>Examiner feedback</h3><p>{r.admin_feedback}</p></section>}
+    {questions.length>0&&<section className="chapter-insights">
+      <h2 className="report-section-heading">Chapter-wise performance</h2>
+      <p>Start your revision with the lowest scoring chapters.</p>
+      {chapterPerformance(questions,responses).map(c=><div className="chapter-row" key={c.chapter}>
+        <div><strong>{c.chapter}</strong><span>{Number(c.earned.toFixed(2))} / {c.possible} · {c.percent}%</span></div>
+        <div className="score-track" role="progressbar" aria-label={c.chapter} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,c.percent))}><span style={{width:Math.max(0,Math.min(100,c.percent))+'%'}}/></div>
+        <small>{c.percent<50?'Revise the basics':c.percent<75?'Practise more questions':'Strong performance'}</small>
+      </div>)}
+    </section>}
     <h2 className="report-section-heading">Question-wise performance</h2>
     {questions.length===0?<p>No question-wise details are available.</p>:questions.map((q,i)=>{
       const response=byId.get(q.id);

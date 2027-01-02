@@ -1,3 +1,4 @@
+import { StudentReminders } from '@/components/StudentReminders';
 import React, { useEffect, useState } from 'react';
 import { Bell, Check, Send } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -48,6 +49,7 @@ export const NotificationsPage: React.FC = () => {
         </div>
       </div>
 
+      {user && !isAdminRole(user.role) && <StudentReminders/>}
       {statusMsg && <div className="alert alert-success">{statusMsg}</div>}
 
       {isAdminRole(user?.role) && (

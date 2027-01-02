@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { RubricAssistant } from '@/components/RubricAssistant';
 import { MathText } from '@/components/MathText';
 import { clampMarks } from '@/services/evaluationEngine';
 import { getDataService } from '@/services/dataService';
@@ -180,6 +181,7 @@ export const ManualEvaluationPage: React.FC = () => {
               </div>
             </div>
 
+            <RubricAssistant question={q} answer={resp?.response.text??String(resp?.response.value??'')} onApply={(marks,comment)=>{setMarksMap(prev=>({...prev,[q.id]:marks}));setCommentsMap(prev=>({...prev,[q.id]:comment}));}}/>
             <div className="grid-2">
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Awarded Marks (0 to {q.marks})</label>

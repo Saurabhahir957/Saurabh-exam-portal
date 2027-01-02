@@ -1,3 +1,4 @@
+import { SubjectWebGL } from './SubjectWebGL';
 import { subjectVisualKind, type SubjectVisualKind } from '@/utils/subjectVisual';
 
 const symbols: Partial<Record<SubjectVisualKind, readonly string[]>> = {
@@ -19,6 +20,7 @@ export function SubjectVisual({ subject, size = 'card' }: { subject: string; siz
   const atom = kind === 'physics';
   return (
     <span className={`subject-visual subject-visual--${size}`} data-subject={kind} aria-hidden="true">
+      {(['portal','mathematics','geography','physics'].includes(kind))&&<SubjectWebGL kind={kind}/>}
       <span className="subject-stage">
         <span className="subject-aura" />
         {globe ? (

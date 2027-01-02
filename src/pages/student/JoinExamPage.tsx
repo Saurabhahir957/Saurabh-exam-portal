@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, BookOpen, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getDataService } from '@/services/dataService';
@@ -8,7 +8,7 @@ import { StandardSelect } from '@/components/StandardPicker';
 import { ExamStartCountdown } from '@/components/ExamStartCountdown';
 import { SubjectVisual } from '@/components/SubjectVisual';
 import { useExamClock } from '@/hooks/useExamClock';
-import { STANDARDS, browseExams, examMatchesStandard, examAvailability } from '@/utils/standards';
+import { STANDARDS, browseExams, examMatchesStandard, examAvailability, standardOf } from '@/utils/standards';
 import type { Exam } from '@/types/domain';
 
 export const JoinExamPage: React.FC = () => {
@@ -106,6 +106,7 @@ export const JoinExamPage: React.FC = () => {
       <section className="card" style={{marginBottom:'1rem'}}>
         <h2>1. Select standard</h2>
         <StandardSelect id="join-standard" value={standard} onChange={v=>{setStandard(v); if (standard) setExamCode(''); setAcceptedRules(false); setError(null);}} />
+        {standard && standard!==standardOf(user?.board_class) && <p className="alert alert-warning">New class-restricted exams must match your profile standard. <Link to="/student/profile">Update your own class in Profile</Link> if needed.</p>}
         {standard && <div style={{marginTop:'1rem'}}>
           <h2>2. Select a test</h2>
           {loadingExams ? <p>Loading tests...</p> : available.length===0 ? <p className="muted-copy">No published tests for this standard yet.</p> : <div className="standard-test-list">

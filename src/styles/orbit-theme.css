@@ -158,3 +158,17 @@
 [data-motion='off'] .subject-visual *,[data-motion='off'] .subject-visual *::before,.exam-focus .subject-visual * {animation:none!important}
 @media(prefers-reduced-motion:reduce){.subject-visual *,.subject-visual *::before{animation:none!important}}
 @media print{.subject-visual{display:none!important}}
+
+/* Progressive WebGL: the original CSS model remains a fallback for low-power devices. */
+.subject-visual{position:relative;isolation:isolate}
+.subject-webgl{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;z-index:1;filter:drop-shadow(0 0 3px #94c6ff)}
+.subject-webgl--ready{opacity:1}
+.subject-webgl--ready + .subject-stage{opacity:.23}
+[data-motion='off'] .subject-webgl{display:none}
+[data-motion='off'] .subject-webgl + .subject-stage{opacity:1}
+@media(prefers-reduced-motion:reduce){.subject-webgl{display:none}.subject-webgl + .subject-stage{opacity:1}}
+.rubric-assist{border:1px solid var(--border-color);border-radius:10px;margin:1rem 0;padding:1rem;background:var(--bg-muted)}
+.rubric-choice{display:flex;align-items:center;gap:.5rem;margin:.6rem 0}.rubric-choice span{flex:1}
+.chapter-insights{margin:1rem 0}.chapter-row{padding:.6rem 0;border-bottom:1px solid var(--border-color)}.chapter-row>div:first-child{display:flex;justify-content:space-between;gap:1rem}.chapter-row .score-track{margin:.4rem 0}.chapter-row small{color:inherit;opacity:.85}
+.reminder-list{list-style:none;padding:0;margin:0}.reminder-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem;padding:.7rem 0;border-bottom:1px solid var(--border-color)}.reminder-list li:last-child{border-bottom:0}.reminder-list span{font-size:.85rem;color:var(--text-muted)}
+.control-room .table-scroll{overflow:auto}.control-room table{width:100%;min-width:550px}.control-room td,.control-room th{text-align:left;padding:.65rem}.control-room h2{margin:.3rem 0}

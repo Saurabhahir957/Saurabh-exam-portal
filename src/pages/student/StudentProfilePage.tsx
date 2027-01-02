@@ -81,6 +81,7 @@ export const StudentProfilePage: React.FC = () => {
           </div>
           <div className="form-group">
             <label htmlFor="prof-class" className="form-label">Class / Board</label>
+            <small className="muted-copy">New exams are matched to your recorded standard.</small>
             <input
               id="prof-class"
               type="text"

@@ -1,3 +1,4 @@
+import { LiveExamControl } from '@/components/LiveExamControl';
 import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -64,6 +65,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </div>
 
+      <LiveExamControl/>
       <div className="stats-grid">
         <div className="stat-card">
           <div className="stat-label">Total Students</div>

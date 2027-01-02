@@ -1,3 +1,4 @@
+import { standardOf } from '@/utils/standards';
 import { getEnvConfig } from '@/config/env';
 import { getSupabaseClient } from '@/services/supabaseClient';
 import { clampMarks, computeLetterGrade, evaluateObjectiveQuestion, isObjectiveQuestionKind } from '@/services/evaluationEngine';
@@ -381,6 +382,7 @@ class LocalDevDataService implements IDataService {
     }
     const created: Exam = {
       ...input,
+      enforce_profile_class:input.enforce_profile_class??true,
       id: `exam-${crypto.randomUUID().slice(0, 8)}`,
       version: 1,
       created_by: admin.id,
@@ -617,6 +619,7 @@ class LocalDevDataService implements IDataService {
       return this.getAttemptSession(active.id);
     }
 
+    if(exam.enforce_profile_class && (!standardOf(user.board_class)||standardOf(user.board_class)!==standardOf(exam.class_level)))throw new Error('Your profile standard must match this examination.');
     const priorCount = db.attempts.filter((a) => a.exam_id === exam.id && a.student_id === user.id).length;
     if (priorCount >= exam.max_attempts) {
       throw new Error(`Maximum attempts (${exam.max_attempts}) reached for this examination.`);
@@ -1601,6 +1604,7 @@ class SupabaseDataService implements IDataService {
     const { id: _id, created_at: _c, version: _v, ...rest } = exam;
     const copy = await this.createExam({
       ...rest,
+      enforce_profile_class:true,
       title: `${exam.title} (Copy)`,
       exam_code: `${exam.exam_code}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
       status: 'draft',
@@ -1711,6 +1715,7 @@ class SupabaseDataService implements IDataService {
     if (error || !attempt) throw new Error('Attempt not found');
     const exam = await this.getExamById(attempt.exam_id);
     if (!exam) throw new Error('Exam not found');
+    if(attempt.status!=='in_progress')return {exam,attempt:attempt as Attempt,questions:[],responses:[],resumed:true};
     const questions = orderQuestions(await this.listQuestions(exam.id), attempt as Attempt);
     const { data: respData } = await sb.from('responses').select('*').eq('attempt_id', attemptId);
     return {

@@ -1,3 +1,5 @@
+import { StudentReminders } from '@/components/StudentReminders';
+import { InstallAppButton } from '@/components/InstallAppButton';
 import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -57,6 +59,7 @@ export const StudentDashboardPage: React.FC = () => {
           <Link to="/student/join" className="btn btn-primary">
             <BookOpen size={16} /> Browse / Join Test
           </Link>
+          <InstallAppButton/>
           <Link to="/student/geometry" className="btn btn-secondary">
             <Compass size={16} /> Geometry Workspace
           </Link>
@@ -65,6 +68,7 @@ export const StudentDashboardPage: React.FC = () => {
 
       {error && <div className="alert alert-danger">{error}</div>}
 
+      <StudentReminders/>
       <div className="stats-grid">
         <div className="stat-card">
           <div className="stat-label">Available Exams</div>
