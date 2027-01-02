@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Award,
@@ -44,6 +44,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
   const { pathname } = useLocation();
   const activeExam = pathname.startsWith('/student/exam/');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
   const userId=user?.id;
@@ -76,6 +77,32 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
   const showSidebar = Boolean(user) && !hideSidebar;
   const userIsAdmin = isAdminRole(user?.role);
 
+  // Only the mobile drawer scrolls while open. Preserve page scroll behind it.
+  useEffect(() => {
+    if (!sidebarOpen || !showSidebar || activeExam) return;
+    const root = document.documentElement;
+    root.classList.add('portal-drawer-open');
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSidebarOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    const mobile = window.matchMedia?.('(max-width: 768px)');
+    const onMobileChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) setSidebarOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    mobile?.addEventListener?.('change', onMobileChange);
+    return () => {
+      root.classList.remove('portal-drawer-open');
+      document.removeEventListener('keydown', onKeyDown);
+      mobile?.removeEventListener?.('change', onMobileChange);
+    };
+  }, [sidebarOpen, showSidebar, activeExam]);
+
+  useEffect(() => { setSidebarOpen(false); }, [pathname]);
+
   return (
     <div className={`app-shell${activeExam ? ' exam-focus' : ''}${user && !userIsAdmin ? ' student-shell' : ''}`}>
       {!activeExam && <div className="live-wallpaper" aria-hidden="true"><div className="wallpaper-light"/><div className="wallpaper-lines"/></div>}
@@ -85,6 +112,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
             <button
               type="button"
               className="mobile-menu-btn"
+              ref={menuButtonRef}
               aria-label={sidebarOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={sidebarOpen}
               aria-controls="workspace-navigation"
@@ -183,13 +211,13 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
       )}
 
       <div className="workspace-shell">
-        {showSidebar && sidebarOpen && <button type="button" className="student-nav-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
+        {showSidebar && sidebarOpen && <button type="button" className="portal-drawer-scrim" aria-label="Close navigation" onClick={() => {setSidebarOpen(false);menuButtonRef.current?.focus();}} />}
         {showSidebar && user && (
           <aside
             className={`sidebar ${sidebarOpen ? 'open' : ''}`}
             id="workspace-navigation"
             aria-label="Workspace navigation"
-            onClick={() => setSidebarOpen(false)}
+            onClick={(event) => { if (event.target instanceof Element && event.target.closest('a[href]')) setSidebarOpen(false); }}
           >
             {!userIsAdmin ? (
               <>
@@ -232,6 +260,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
                 <NavLink to="/admin/dashboard" className="sidebar-link">
                   <LayoutDashboard size={16} /> Admin Dashboard
                 </NavLink>
+                <NavLink to="/admin/leaderboard" className="sidebar-link">
+                  <Trophy size={16} /> Leaderboard &amp; Ranking History
+                </NavLink>
                 <NavLink to="/admin/exams" className="sidebar-link">
                   <BookOpen size={16} /> Examinations
                 </NavLink>
@@ -256,9 +287,6 @@ export const Layout: React.FC<LayoutProps> = ({ children, hideSidebar = false })
                 </NavLink>
                 <NavLink to="/admin/results" className="sidebar-link">
                   <ShieldCheck size={16} /> Results &amp; Reports
-                </NavLink>
-                <NavLink to="/admin/leaderboard" className="sidebar-link">
-                  <Trophy size={16} /> Ranking History
                 </NavLink>
                 <NavLink to="/admin/certificates" className="sidebar-link">
                   <Award size={16} /> Certificates

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download } from 'lucide-react';
+import { Download, Trophy } from 'lucide-react';
 import { downloadCsv } from '@/services/csvService';
 import { getDataService, type SubmissionSummary } from '@/services/dataService';
 import { generateResultPdf } from '@/services/pdfService';
@@ -70,9 +70,12 @@ export const ResultManagementPage: React.FC = () => {
           <h1>Result Management &amp; Exports</h1>
           <p className="page-subtitle">Publish evaluated results, export CSV summaries, and generate PDF report cards.</p>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={handleExportCsv} disabled={filtered.length === 0}>
-          <Download size={16} /> Export CSV
-        </button>
+        <div className="student-page-actions">
+          <Link to="/admin/leaderboard" className="btn btn-secondary"><Trophy size={16}/> Ranking History</Link>
+          <button type="button" className="btn btn-secondary" onClick={handleExportCsv} disabled={filtered.length === 0}>
+            <Download size={16} /> Export CSV
+          </button>
+        </div>
       </div>
 
       {message && <div className="alert alert-success">{message}</div>}

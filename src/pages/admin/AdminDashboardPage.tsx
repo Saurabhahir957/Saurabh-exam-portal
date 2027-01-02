@@ -2,7 +2,7 @@ import { LiveExamControl } from '@/components/LiveExamControl';
 import { LoadingPanel } from '@/components/LoadingPanel';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, ClipboardCheck, PlusCircle, Users } from 'lucide-react';
+import { BookOpen, ClipboardCheck, PlusCircle, Trophy, Users } from 'lucide-react';
 import { getDataService, type SubmissionSummary } from '@/services/dataService';
 import type { AuditLogEntry, PortalStats } from '@/types/domain';
 
@@ -61,6 +61,9 @@ export const AdminDashboardPage: React.FC = () => {
           </Link>
           <Link to="/admin/submissions" className="btn btn-secondary">
             <ClipboardCheck size={16} /> Review Submissions
+          </Link>
+          <Link to="/admin/leaderboard" className="btn btn-secondary">
+            <Trophy size={16} /> Leaderboard
           </Link>
         </div>
       </div>
@@ -150,6 +153,7 @@ export const AdminDashboardPage: React.FC = () => {
             <Link to="/admin/questions" className="btn btn-secondary btn-sm">Question Bank &amp; JSON Import</Link>
             <Link to="/admin/students" className="btn btn-secondary btn-sm"><Users size={14} /> Manage Students</Link>
             <Link to="/admin/results" className="btn btn-secondary btn-sm">Result Reports &amp; CSV</Link>
+            <Link to="/admin/leaderboard" className="btn btn-secondary btn-sm"><Trophy size={14}/> Ranking History</Link>
           </div>
         </div>
       </div>
